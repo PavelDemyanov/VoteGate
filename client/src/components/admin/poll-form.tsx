@@ -21,7 +21,16 @@ interface PollFormProps {
   onComplete: () => void;
 }
 
-const pollFormSchema = insertPollSchema.extend({
+const pollFormSchema = z.object({
+  title: z.string().min(1, "Название обязательно"),
+  description: z.string().optional(),
+  welcomeText: z.string().optional(),
+  startAt: z.string(),
+  endAt: z.string(),
+  isActive: z.boolean().default(true),
+  countingMode: z.enum(["per_space", "per_owner"]).default("per_space"),
+  allowedRanges: z.array(z.object({from: z.number(), to: z.number()})).default([]),
+  allowedSpaces: z.array(z.number()).default([]),
   options: z.array(z.object({
     id: z.string().optional(),
     text: z.string().min(1, "Текст варианта обязателен"),
@@ -57,8 +66,8 @@ export function PollForm({ pollId, onComplete }: PollFormProps) {
       title: "",
       description: "",
       welcomeText: "",
-      startAt: new Date(),
-      endAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000), // 7 days from now
+      startAt: new Date().toISOString().slice(0, 16),
+      endAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString().slice(0, 16), // 7 days from now
       isActive: true,
       countingMode: "per_space",
       allowedRanges: [],
@@ -80,8 +89,8 @@ export function PollForm({ pollId, onComplete }: PollFormProps) {
         title: poll.title,
         description: poll.description ?? "",
         welcomeText: poll.welcomeText ?? "",
-        startAt: formatDate(poll.startAt) as any,
-        endAt: formatDate(poll.endAt) as any,
+        startAt: formatDate(poll.startAt),
+        endAt: formatDate(poll.endAt),
         isActive: poll.isActive,
         countingMode: poll.countingMode,
         allowedRanges: poll.allowedRanges,
@@ -90,12 +99,20 @@ export function PollForm({ pollId, onComplete }: PollFormProps) {
           .map(range => `${range.from}-${range.to}`)
           .join(", "),
         allowedSpacesText: poll.allowedSpaces.join(", "),
-        options: poll.options || [],
+        options: poll.options?.map((option, index) => ({
+          id: option.id,
+          text: option.text,
+          description: option.description ?? "",
+          isNullifying: option.isNullifying,
+          order: option.order || index,
+        })) || [],
       });
 
       setOptions(poll.options?.map((option, index) => ({
-        ...option,
+        id: option.id,
+        text: option.text,
         description: option.description ?? "",
+        isNullifying: option.isNullifying,
         order: option.order || index,
       })) || []);
     }
@@ -328,7 +345,7 @@ export function PollForm({ pollId, onComplete }: PollFormProps) {
                         <Input 
                           type="datetime-local" 
                           {...field} 
-                          value={field.value instanceof Date ? field.value.toISOString().slice(0, 16) : field.value}
+                          value={field.value}
                           data-testid="input-start-date"
                         />
                       </FormControl>
@@ -347,7 +364,7 @@ export function PollForm({ pollId, onComplete }: PollFormProps) {
                         <Input 
                           type="datetime-local" 
                           {...field} 
-                          value={field.value instanceof Date ? field.value.toISOString().slice(0, 16) : field.value}
+                          value={field.value}
                           data-testid="input-end-date"
                         />
                       </FormControl>

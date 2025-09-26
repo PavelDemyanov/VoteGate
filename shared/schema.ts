@@ -105,6 +105,9 @@ export const insertPollSchema = createInsertSchema(polls).omit({
   id: true,
   createdAt: true,
   updatedAt: true,
+}).extend({
+  startAt: z.string().transform((str) => new Date(str)),
+  endAt: z.string().transform((str) => new Date(str)),
 });
 
 export const insertPollOptionSchema = createInsertSchema(pollOptions).omit({
