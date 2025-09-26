@@ -1,11 +1,13 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Card, CardContent } from "@/components/ui/card";
-import { registrationDataSchema, RegistrationData, VotingData } from "@shared/schema";
+import { registrationDataSchema, RegistrationData, VotingData, Poll } from "@shared/schema";
 import { formatPhoneNumber, validatePhoneNumber } from "@/lib/phone-validation";
 import { Plus, Trash2, Info } from "lucide-react";
 
@@ -16,6 +18,21 @@ interface RegistrationFormProps {
 export function RegistrationForm({ onComplete }: RegistrationFormProps) {
   const [parkingSpaces, setParkingSpaces] = useState<number[]>([]);
   const [newSpace, setNewSpace] = useState("");
+  
+  // Get active poll to fetch available spaces
+  const { data: activePolls = [] } = useQuery<Poll[]>({
+    queryKey: ["/api/polls/active"],
+  });
+  
+  const activePoll = activePolls[0];
+  
+  // Get available parking spaces for the active poll
+  const { data: availableSpacesData } = useQuery<{ availableSpaces: number[] }>({
+    queryKey: ["/api/polls", activePoll?.id, "available-spaces"],
+    enabled: !!activePoll?.id,
+  });
+  
+  const availableSpaces = availableSpacesData?.availableSpaces || [];
 
   const form = useForm<RegistrationData>({
     resolver: zodResolver(registrationDataSchema),
@@ -31,6 +48,16 @@ export function RegistrationForm({ onComplete }: RegistrationFormProps) {
   const addParkingSpace = () => {
     const spaceNumber = parseInt(newSpace);
     if (spaceNumber && spaceNumber > 0 && !parkingSpaces.includes(spaceNumber)) {
+      const updatedSpaces = [...parkingSpaces, spaceNumber];
+      setParkingSpaces(updatedSpaces);
+      form.setValue("parkingSpaces", updatedSpaces);
+      setNewSpace("");
+    }
+  };
+  
+  const addParkingSpaceFromSelect = (spaceValue: string) => {
+    const spaceNumber = parseInt(spaceValue);
+    if (spaceNumber && !parkingSpaces.includes(spaceNumber)) {
       const updatedSpaces = [...parkingSpaces, spaceNumber];
       setParkingSpaces(updatedSpaces);
       form.setValue("parkingSpaces", updatedSpaces);
@@ -204,32 +231,34 @@ export function RegistrationForm({ onComplete }: RegistrationFormProps) {
                   <div className="flex items-center gap-3 p-4 bg-muted/30 rounded-md border border-border">
                     <div className="flex-1">
                       <label className="text-sm font-medium text-foreground">
-                        Номер машиноместа
+                        Выберите машиноместо
                       </label>
-                      <Input 
-                        type="number" 
-                        className="max-w-xs mt-1"
-                        placeholder="например: 42"
-                        min="1"
-                        value={newSpace}
-                        onChange={(e) => setNewSpace(e.target.value)}
-                        onKeyDown={(e) => {
-                          if (e.key === "Enter") {
-                            e.preventDefault();
-                            addParkingSpace();
-                          }
+                      <Select 
+                        value={newSpace} 
+                        onValueChange={(value) => {
+                          setNewSpace(value);
+                          addParkingSpaceFromSelect(value);
                         }}
-                        data-testid="input-new-parking-space"
-                      />
+                      >
+                        <SelectTrigger className="max-w-xs mt-1" data-testid="select-parking-space">
+                          <SelectValue placeholder="Выберите доступное место" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {availableSpaces
+                            .filter(space => !parkingSpaces.includes(space))
+                            .map((space) => (
+                              <SelectItem key={space} value={space.toString()}>
+                                Место №{space}
+                              </SelectItem>
+                            ))}
+                          {availableSpaces.filter(space => !parkingSpaces.includes(space)).length === 0 && (
+                            <div className="px-2 py-1.5 text-sm text-muted-foreground">
+                              Нет доступных мест
+                            </div>
+                          )}
+                        </SelectContent>
+                      </Select>
                     </div>
-                    <Button 
-                      type="button" 
-                      variant="outline"
-                      onClick={addParkingSpace}
-                      data-testid="button-add-parking-space"
-                    >
-                      <Plus className="w-4 h-4" />
-                    </Button>
                   </div>
                 </div>
                 
@@ -237,8 +266,8 @@ export function RegistrationForm({ onComplete }: RegistrationFormProps) {
                 <div className="bg-accent/50 p-4 rounded-md border border-accent">
                   <p className="text-sm text-accent-foreground flex items-start gap-2">
                     <Info className="w-4 h-4 mt-0.5 text-primary flex-shrink-0" />
-                    Для данного голосования могут быть ограничения по номерам машиномест. 
-                    Проверьте разрешённые диапазоны в информации о голосовании.
+                    В списке показаны только доступные для голосования машиноместа. 
+                    Места, за которые уже проголосовали, исключены из списка.
                   </p>
                 </div>
               </div>

@@ -246,6 +246,41 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
+  // Get available parking spaces for voting
+  app.get("/api/polls/:id/available-spaces", async (req, res) => {
+    try {
+      const poll = await storage.getPoll(req.params.id);
+      if (!poll) {
+        return res.status(404).json({ message: "Poll not found" });
+      }
+
+      // Get all spaces that are allowed for this poll
+      const allowedSpaces: number[] = [];
+      
+      // Add individual allowed spaces
+      allowedSpaces.push(...poll.allowedSpaces);
+      
+      // Add spaces from ranges
+      poll.allowedRanges.forEach(range => {
+        for (let i = range.from; i <= range.to; i++) {
+          if (!allowedSpaces.includes(i)) {
+            allowedSpaces.push(i);
+          }
+        }
+      });
+
+      // Get already voted spaces
+      const votedSpaces = await storage.getVotedSpaces(req.params.id);
+      
+      // Filter out already voted spaces
+      const availableSpaces = allowedSpaces.filter(space => !votedSpaces.includes(space));
+      
+      res.json({ availableSpaces: availableSpaces.sort((a, b) => a - b) });
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch available spaces" });
+    }
+  });
+
   // Get poll results (admin)
   app.get("/api/admin/polls/:id/results", requireAdmin, async (req, res) => {
     try {

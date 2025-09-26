@@ -48,6 +48,7 @@ export interface IStorage {
   // Ballot methods
   getBallots(pollId: string): Promise<Ballot[]>;
   getBallotByParkingSpace(pollId: string, parkingSpace: number): Promise<Ballot | undefined>;
+  getVotedSpaces(pollId: string): Promise<number[]>;
   createBallot(ballot: InsertBallot): Promise<Ballot>;
   
   // Ballot choice methods
@@ -173,6 +174,14 @@ export class DatabaseStorage implements IStorage {
       .from(ballots)
       .where(and(eq(ballots.pollId, pollId), eq(ballots.parkingSpace, parkingSpace)));
     return ballot || undefined;
+  }
+
+  async getVotedSpaces(pollId: string): Promise<number[]> {
+    const result = await db
+      .select({ parkingSpace: ballots.parkingSpace })
+      .from(ballots)
+      .where(eq(ballots.pollId, pollId));
+    return result.map(row => row.parkingSpace);
   }
 
   async createBallot(insertBallot: InsertBallot): Promise<Ballot> {
