@@ -99,13 +99,34 @@ export const insertBallotChoiceSchema = createInsertSchema(ballotChoices).omit({
   id: true,
 });
 
-// Validation schema for voting
-export const votingDataSchema = z.object({
+// Validation schema for registration (first step)
+export const registrationDataSchema = z.object({
   lastName: z.string().min(1, "Фамилия обязательна"),
   firstName: z.string().min(1, "Имя обязательно"),
   middleName: z.string().optional(),
-  phone: z.string().regex(/^(\+7|8)9\d{9}$/, "Некорректный номер телефона"),
+  phone: z.string()
+    .transform((phone) => {
+      // Normalize the phone number to +7XXXXXXXXXX format
+      const cleaned = phone.replace(/\D/g, '');
+      if (cleaned.startsWith('8') && cleaned.length === 11) {
+        return '+7' + cleaned.slice(1);
+      }
+      if (cleaned.startsWith('7') && cleaned.length === 11) {
+        return '+' + cleaned;
+      }
+      if (cleaned.startsWith('9') && cleaned.length === 10) {
+        return '+7' + cleaned;
+      }
+      return phone;
+    })
+    .refine((phone) => /^\+79\d{9}$/.test(phone), {
+      message: "Некорректный номер телефона"
+    }),
   parkingSpaces: z.array(z.number().min(1)).min(1, "Укажите хотя бы одно машиноместо"),
+});
+
+// Validation schema for voting (complete data)
+export const votingDataSchema = registrationDataSchema.extend({
   selectedOptions: z.array(z.string()).min(1, "Выберите хотя бы один вариант"),
 });
 
@@ -120,4 +141,5 @@ export type Ballot = typeof ballots.$inferSelect;
 export type InsertBallot = z.infer<typeof insertBallotSchema>;
 export type BallotChoice = typeof ballotChoices.$inferSelect;
 export type InsertBallotChoice = z.infer<typeof insertBallotChoiceSchema>;
+export type RegistrationData = z.infer<typeof registrationDataSchema>;
 export type VotingData = z.infer<typeof votingDataSchema>;

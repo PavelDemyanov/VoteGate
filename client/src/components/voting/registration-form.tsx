@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Card, CardContent } from "@/components/ui/card";
-import { votingDataSchema, VotingData } from "@shared/schema";
+import { registrationDataSchema, RegistrationData, VotingData } from "@shared/schema";
 import { formatPhoneNumber, validatePhoneNumber } from "@/lib/phone-validation";
 import { Plus, Trash2, Info } from "lucide-react";
 
@@ -17,15 +17,14 @@ export function RegistrationForm({ onComplete }: RegistrationFormProps) {
   const [parkingSpaces, setParkingSpaces] = useState<number[]>([]);
   const [newSpace, setNewSpace] = useState("");
 
-  const form = useForm<VotingData>({
-    resolver: zodResolver(votingDataSchema),
+  const form = useForm<RegistrationData>({
+    resolver: zodResolver(registrationDataSchema),
     defaultValues: {
       lastName: "",
       firstName: "",
       middleName: "",
       phone: "",
       parkingSpaces: [],
-      selectedOptions: [],
     },
   });
 
@@ -51,8 +50,13 @@ export function RegistrationForm({ onComplete }: RegistrationFormProps) {
     return formatted;
   };
 
-  const onSubmit = (data: VotingData) => {
-    onComplete(data);
+  const onSubmit = (data: RegistrationData) => {
+    // Convert registration data to voting data by adding empty selectedOptions
+    const votingData: VotingData = {
+      ...data,
+      selectedOptions: [],
+    };
+    onComplete(votingData);
   };
 
   return (
