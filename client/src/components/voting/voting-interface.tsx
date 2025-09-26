@@ -75,10 +75,12 @@ export function VotingInterface({ votingData, onComplete, onBack }: VotingInterf
     } else if (checked) {
       // If regular option is selected, add it (but remove nullifying if present)
       const nullifyingOption = pollDetails?.options.find(o => o.isNullifying);
-      const newOptions = selectedOptions.filter(id => id !== nullifyingOption?.id);
-      setSelectedOptions([...newOptions, optionId]);
+      setSelectedOptions(prev => {
+        const filtered = prev.filter(id => id !== nullifyingOption?.id);
+        return [...filtered, optionId];
+      });
     } else {
-      // Remove option
+      // Remove option - this works correctly for both regular and nullifying options
       setSelectedOptions(prev => prev.filter(id => id !== optionId));
     }
   };
