@@ -1,0 +1,123 @@
+import { sql } from "drizzle-orm";
+import { pgTable, text, varchar, timestamp, integer, boolean, json } from "drizzle-orm/pg-core";
+import { relations } from "drizzle-orm";
+import { createInsertSchema } from "drizzle-zod";
+import { z } from "zod";
+
+export const users = pgTable("users", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  username: text("username").notNull().unique(),
+  password: text("password").notNull(),
+  role: text("role", { enum: ["admin", "user"] }).notNull().default("admin"),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow(),
+});
+
+export const polls = pgTable("polls", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  title: text("title").notNull(),
+  description: text("description"),
+  welcomeText: text("welcome_text"),
+  startAt: timestamp("start_at", { withTimezone: true }).notNull(),
+  endAt: timestamp("end_at", { withTimezone: true }).notNull(),
+  isActive: boolean("is_active").notNull().default(true),
+  countingMode: text("counting_mode", { enum: ["per_space", "per_owner"] }).notNull().default("per_space"),
+  allowedRanges: json("allowed_ranges").$type<Array<{from: number, to: number}>>().notNull().default([]),
+  allowedSpaces: json("allowed_spaces").$type<number[]>().notNull().default([]),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow(),
+});
+
+export const pollOptions = pgTable("poll_options", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  pollId: varchar("poll_id").notNull().references(() => polls.id, { onDelete: "cascade" }),
+  text: text("text").notNull(),
+  description: text("description"),
+  isNullifying: boolean("is_nullifying").notNull().default(false),
+  order: integer("order").notNull(),
+});
+
+export const ballots = pgTable("ballots", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  pollId: varchar("poll_id").notNull().references(() => polls.id, { onDelete: "cascade" }),
+  lastName: text("last_name").notNull(),
+  firstName: text("first_name").notNull(),
+  middleName: text("middle_name"),
+  phone: text("phone").notNull(),
+  parkingSpace: integer("parking_space").notNull(),
+  submittedAt: timestamp("submitted_at", { withTimezone: true }).defaultNow(),
+});
+
+export const ballotChoices = pgTable("ballot_choices", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  ballotId: varchar("ballot_id").notNull().references(() => ballots.id, { onDelete: "cascade" }),
+  optionId: varchar("option_id").notNull().references(() => pollOptions.id, { onDelete: "cascade" }),
+});
+
+// Relations
+export const pollsRelations = relations(polls, ({ many }) => ({
+  options: many(pollOptions),
+  ballots: many(ballots),
+}));
+
+export const pollOptionsRelations = relations(pollOptions, ({ one, many }) => ({
+  poll: one(polls, { fields: [pollOptions.pollId], references: [polls.id] }),
+  ballotChoices: many(ballotChoices),
+}));
+
+export const ballotsRelations = relations(ballots, ({ one, many }) => ({
+  poll: one(polls, { fields: [ballots.pollId], references: [polls.id] }),
+  choices: many(ballotChoices),
+}));
+
+export const ballotChoicesRelations = relations(ballotChoices, ({ one }) => ({
+  ballot: one(ballots, { fields: [ballotChoices.ballotId], references: [ballots.id] }),
+  option: one(pollOptions, { fields: [ballotChoices.optionId], references: [pollOptions.id] }),
+}));
+
+// Insert schemas
+export const insertUserSchema = createInsertSchema(users).pick({
+  username: true,
+  password: true,
+});
+
+export const insertPollSchema = createInsertSchema(polls).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export const insertPollOptionSchema = createInsertSchema(pollOptions).omit({
+  id: true,
+});
+
+export const insertBallotSchema = createInsertSchema(ballots).omit({
+  id: true,
+  submittedAt: true,
+});
+
+export const insertBallotChoiceSchema = createInsertSchema(ballotChoices).omit({
+  id: true,
+});
+
+// Validation schema for voting
+export const votingDataSchema = z.object({
+  lastName: z.string().min(1, "Фамилия обязательна"),
+  firstName: z.string().min(1, "Имя обязательно"),
+  middleName: z.string().optional(),
+  phone: z.string().regex(/^(\+7|8)9\d{9}$/, "Некорректный номер телефона"),
+  parkingSpaces: z.array(z.number().min(1)).min(1, "Укажите хотя бы одно машиноместо"),
+  selectedOptions: z.array(z.string()).min(1, "Выберите хотя бы один вариант"),
+});
+
+// Types
+export type User = typeof users.$inferSelect;
+export type InsertUser = z.infer<typeof insertUserSchema>;
+export type Poll = typeof polls.$inferSelect;
+export type InsertPoll = z.infer<typeof insertPollSchema>;
+export type PollOption = typeof pollOptions.$inferSelect;
+export type InsertPollOption = z.infer<typeof insertPollOptionSchema>;
+export type Ballot = typeof ballots.$inferSelect;
+export type InsertBallot = z.infer<typeof insertBallotSchema>;
+export type BallotChoice = typeof ballotChoices.$inferSelect;
+export type InsertBallotChoice = z.infer<typeof insertBallotChoiceSchema>;
+export type VotingData = z.infer<typeof votingDataSchema>;

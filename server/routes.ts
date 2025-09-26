@@ -1,0 +1,237 @@
+import type { Express } from "express";
+import { createServer, type Server } from "http";
+import { setupAuth } from "./auth";
+import { storage } from "./storage";
+import { votingDataSchema, insertPollSchema } from "@shared/schema";
+import { z } from "zod";
+
+export function registerRoutes(app: Express): Server {
+  // Setup authentication routes
+  setupAuth(app);
+
+  // Middleware to check admin role
+  const requireAdmin = (req: any, res: any, next: any) => {
+    if (!req.isAuthenticated() || req.user.role !== 'admin') {
+      return res.status(403).json({ message: 'Admin access required' });
+    }
+    next();
+  };
+
+  // Public routes
+
+  // Get active polls for public voting
+  app.get("/api/polls/active", async (req, res) => {
+    try {
+      const polls = await storage.getPolls();
+      const now = new Date();
+      const activePolls = polls.filter(poll => 
+        poll.isActive && 
+        now >= new Date(poll.startAt) && 
+        now <= new Date(poll.endAt)
+      );
+      res.json(activePolls);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch active polls" });
+    }
+  });
+
+  // Get poll details with options
+  app.get("/api/polls/:id/details", async (req, res) => {
+    try {
+      const poll = await storage.getPoll(req.params.id);
+      if (!poll) {
+        return res.status(404).json({ message: "Poll not found" });
+      }
+
+      const options = await storage.getPollOptions(poll.id);
+      res.json({ ...poll, options });
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch poll details" });
+    }
+  });
+
+  // Submit vote
+  app.post("/api/polls/:id/vote", async (req, res) => {
+    try {
+      const pollId = req.params.id;
+      const poll = await storage.getPoll(pollId);
+      
+      if (!poll) {
+        return res.status(404).json({ message: "Poll not found" });
+      }
+
+      // Check if poll is active and within time range
+      const now = new Date();
+      if (!poll.isActive || now < new Date(poll.startAt) || now > new Date(poll.endAt)) {
+        return res.status(400).json({ message: "Voting period has ended or poll is inactive" });
+      }
+
+      // Validate input data
+      const validatedData = votingDataSchema.parse(req.body);
+      
+      const ballotIds: string[] = [];
+
+      // Create ballots for each parking space
+      for (const parkingSpace of validatedData.parkingSpaces) {
+        // Check if parking space is allowed
+        const isAllowed = poll.allowedSpaces.includes(parkingSpace) || 
+          poll.allowedRanges.some(range => parkingSpace >= range.from && parkingSpace <= range.to);
+        
+        if (!isAllowed) {
+          return res.status(400).json({ 
+            message: `Parking space ${parkingSpace} is not allowed for this poll` 
+          });
+        }
+
+        // Check if already voted for this parking space
+        const existingBallot = await storage.getBallotByParkingSpace(pollId, parkingSpace);
+        if (existingBallot) {
+          return res.status(400).json({ 
+            message: `Vote already submitted for parking space ${parkingSpace}` 
+          });
+        }
+
+        // Create ballot
+        const ballot = await storage.createBallot({
+          pollId,
+          lastName: validatedData.lastName,
+          firstName: validatedData.firstName,
+          middleName: validatedData.middleName,
+          phone: validatedData.phone,
+          parkingSpace,
+        });
+
+        ballotIds.push(ballot.id);
+
+        // Create ballot choices
+        for (const optionId of validatedData.selectedOptions) {
+          await storage.createBallotChoice({
+            ballotId: ballot.id,
+            optionId,
+          });
+        }
+      }
+
+      res.json({ 
+        message: "Vote submitted successfully", 
+        ballotIds,
+        ballotCount: ballotIds.length 
+      });
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ 
+          message: "Validation error", 
+          errors: error.errors 
+        });
+      }
+      res.status(500).json({ message: "Failed to submit vote" });
+    }
+  });
+
+  // Admin routes
+
+  // Get all polls (admin)
+  app.get("/api/admin/polls", requireAdmin, async (req, res) => {
+    try {
+      const polls = await storage.getPolls();
+      const pollsWithStats = await Promise.all(
+        polls.map(async (poll) => {
+          const ballots = await storage.getBallots(poll.id);
+          return {
+            ...poll,
+            ballotCount: ballots.length,
+          };
+        })
+      );
+      res.json(pollsWithStats);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch polls" });
+    }
+  });
+
+  // Create poll (admin)
+  app.post("/api/admin/polls", requireAdmin, async (req, res) => {
+    try {
+      const validatedData = insertPollSchema.parse(req.body);
+      const poll = await storage.createPoll(validatedData);
+      res.json(poll);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ 
+          message: "Validation error", 
+          errors: error.errors 
+        });
+      }
+      res.status(500).json({ message: "Failed to create poll" });
+    }
+  });
+
+  // Update poll (admin)
+  app.put("/api/admin/polls/:id", requireAdmin, async (req, res) => {
+    try {
+      const pollId = req.params.id;
+      const updates = insertPollSchema.partial().parse(req.body);
+      const poll = await storage.updatePoll(pollId, updates);
+      res.json(poll);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ 
+          message: "Validation error", 
+          errors: error.errors 
+        });
+      }
+      res.status(500).json({ message: "Failed to update poll" });
+    }
+  });
+
+  // Get poll options (admin)
+  app.get("/api/admin/polls/:id/options", requireAdmin, async (req, res) => {
+    try {
+      const options = await storage.getPollOptions(req.params.id);
+      res.json(options);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch poll options" });
+    }
+  });
+
+  // Create poll option (admin)
+  app.post("/api/admin/polls/:id/options", requireAdmin, async (req, res) => {
+    try {
+      const option = await storage.createPollOption({
+        ...req.body,
+        pollId: req.params.id,
+      });
+      res.json(option);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to create poll option" });
+    }
+  });
+
+  // Get poll results (admin)
+  app.get("/api/admin/polls/:id/results", requireAdmin, async (req, res) => {
+    try {
+      const results = await storage.getPollResults(req.params.id);
+      const ballots = await storage.getBallots(req.params.id);
+      
+      const detailedBallots = await Promise.all(
+        ballots.map(async (ballot) => {
+          const choices = await storage.getBallotChoices(ballot.id);
+          return {
+            ...ballot,
+            choices,
+          };
+        })
+      );
+
+      res.json({
+        ...results,
+        ballots: detailedBallots,
+      });
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch poll results" });
+    }
+  });
+
+  const httpServer = createServer(app);
+  return httpServer;
+}

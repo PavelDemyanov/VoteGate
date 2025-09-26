@@ -1,0 +1,129 @@
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { VotingData } from "@shared/schema";
+import { formatDistanceToNow } from "date-fns";
+import { ru } from "date-fns/locale";
+import { CheckCircle, Download, Home } from "lucide-react";
+
+interface ConfirmationScreenProps {
+  votingData: VotingData;
+  ballotIds: string[];
+  onReturnHome: () => void;
+}
+
+export function ConfirmationScreen({ votingData, ballotIds, onReturnHome }: ConfirmationScreenProps) {
+  const currentTime = new Date();
+
+  const handleDownloadReceipt = () => {
+    // Create a simple text receipt
+    const receiptData = `
+КВИТАНЦИЯ О ГОЛОСОВАНИИ
+======================
+
+Время подачи: ${currentTime.toLocaleString('ru-RU')}
+Голосующий: ${votingData.lastName} ${votingData.firstName} ${votingData.middleName || ''}
+Телефон: ${votingData.phone}
+Машиноместа: ${votingData.parkingSpaces.join(', ')}
+
+Идентификаторы бюллетеней:
+${ballotIds.map((id, index) => `Машиноместо ${votingData.parkingSpaces[index]}: ${id}`).join('\n')}
+
+Всего создано бюллетеней: ${ballotIds.length}
+    `;
+
+    const blob = new Blob([receiptData], { type: 'text/plain;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `voting-receipt-${Date.now()}.txt`;
+    link.click();
+    URL.revokeObjectURL(url);
+  };
+
+  return (
+    <div className="max-w-3xl mx-auto">
+      <Card>
+        <CardContent className="p-8 text-center">
+          <div className="w-20 h-20 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-6">
+            <CheckCircle className="w-12 h-12 text-green-600" />
+          </div>
+          
+          <h2 className="text-3xl font-bold text-foreground mb-4">Голос принят!</h2>
+          <p className="text-muted-foreground mb-8">Ваш голос успешно зарегистрирован в системе</p>
+          
+          {/* Voting Summary */}
+          <div className="bg-muted/50 rounded-lg p-6 mb-8 text-left">
+            <h3 className="text-lg font-semibold text-foreground mb-4">Сводка голосования</h3>
+            
+            <div className="space-y-3 text-sm">
+              <div className="flex justify-between">
+                <span className="text-muted-foreground">Время подачи:</span>
+                <span className="font-medium" data-testid="text-submission-time">
+                  {currentTime.toLocaleString('ru-RU')}
+                </span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-muted-foreground">Голосующий:</span>
+                <span className="font-medium" data-testid="text-voter-full-name">
+                  {`${votingData.lastName} ${votingData.firstName} ${votingData.middleName || ''}`.trim()}
+                </span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-muted-foreground">Машиноместа:</span>
+                <span className="font-medium" data-testid="text-parking-spaces">
+                  {votingData.parkingSpaces.join(', ')}
+                </span>
+              </div>
+              <div className="flex justify-between items-start">
+                <span className="text-muted-foreground">Количество бюллетеней:</span>
+                <span className="font-medium" data-testid="text-ballot-count">
+                  {ballotIds.length}
+                </span>
+              </div>
+            </div>
+          </div>
+          
+          {/* Ballot IDs */}
+          <div className="bg-accent/50 rounded-lg p-6 mb-8">
+            <h3 className="text-lg font-semibold text-foreground mb-4">Идентификаторы бюллетеней</h3>
+            <div className="space-y-2 font-mono text-sm">
+              {ballotIds.map((id, index) => (
+                <div 
+                  key={id} 
+                  className="flex justify-between bg-card p-3 rounded border"
+                  data-testid={`ballot-id-${index}`}
+                >
+                  <span>Машиноместо {votingData.parkingSpaces[index]}:</span>
+                  <span className="font-bold text-primary">#{id.slice(-8).toUpperCase()}</span>
+                </div>
+              ))}
+            </div>
+            <p className="text-xs text-muted-foreground mt-3">
+              Сохраните данные идентификаторы для возможного обращения в службу поддержки
+            </p>
+          </div>
+          
+          <div className="flex flex-col sm:flex-row gap-4 justify-center">
+            <Button 
+              onClick={handleDownloadReceipt}
+              className="flex items-center gap-2"
+              data-testid="button-download-receipt"
+            >
+              <Download className="w-4 h-4" />
+              Скачать квитанцию
+            </Button>
+            <Button 
+              variant="secondary"
+              onClick={onReturnHome}
+              className="flex items-center gap-2"
+              data-testid="button-return-home"
+            >
+              <Home className="w-4 h-4" />
+              На главную
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
