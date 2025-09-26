@@ -56,7 +56,46 @@ export default function AdminPage() {
       {/* Admin Header */}
       <header className="bg-card border-b border-border shadow-sm">
         <div className="container mx-auto px-4 py-4">
-          <div className="flex items-center justify-between">
+          {/* Мобильная версия */}
+          <div className="md:hidden space-y-4">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <div className="w-8 h-8 bg-primary rounded-md flex items-center justify-center">
+                  <Settings className="w-4 h-4 text-primary-foreground" />
+                </div>
+                <div>
+                  <h1 className="text-lg font-bold text-foreground">Панель администратора</h1>
+                  <p className="text-xs text-muted-foreground">Управление голосованиями</p>
+                </div>
+              </div>
+              <Button 
+                variant="ghost" 
+                size="sm" 
+                onClick={handleLogout}
+                data-testid="button-logout"
+                className="min-w-[44px] min-h-[44px]"
+                aria-label="Выйти из системы"
+                title="Выйти из системы"
+              >
+                <LogOut className="w-4 h-4" />
+              </Button>
+            </div>
+            <div className="flex items-center justify-between">
+              <Button 
+                onClick={() => setShowPollForm(true)}
+                data-testid="button-create-poll"
+                size="sm"
+                className="flex-1 mr-2"
+              >
+                <Plus className="w-4 h-4 mr-1" />
+                Новое голосование
+              </Button>
+              <span className="text-xs text-muted-foreground">Привет, {user?.username}</span>
+            </div>
+          </div>
+
+          {/* Десктопная версия */}
+          <div className="hidden md:flex items-center justify-between">
             <div className="flex items-center gap-4">
               <div className="w-10 h-10 bg-primary rounded-md flex items-center justify-center">
                 <Settings className="w-6 h-6 text-primary-foreground" />
@@ -82,6 +121,9 @@ export default function AdminPage() {
                   size="sm" 
                   onClick={handleLogout}
                   data-testid="button-logout"
+                  className="min-w-[44px] min-h-[44px]"
+                  aria-label="Выйти из системы"
+                  title="Выйти из системы"
                 >
                   <LogOut className="w-4 h-4" />
                 </Button>
@@ -94,7 +136,60 @@ export default function AdminPage() {
       {/* Admin Navigation */}
       <nav className="bg-card border-b border-border">
         <div className="container mx-auto px-4">
-          <div className="flex space-x-8">
+          {/* Мобильная навигация */}
+          <div className="md:hidden grid grid-cols-4 gap-1">
+            <button 
+              className={`px-2 py-3 text-xs font-medium border-b-2 transition-colors flex flex-col items-center gap-1 ${
+                activeTab === "polls" 
+                  ? "text-primary border-primary" 
+                  : "text-muted-foreground border-transparent hover:text-foreground"
+              }`}
+              onClick={() => setActiveTab("polls")}
+              data-testid="tab-polls"
+            >
+              <Settings className="w-4 h-4" />
+              <span>Голосования</span>
+            </button>
+            <button 
+              className={`px-2 py-3 text-xs font-medium border-b-2 transition-colors flex flex-col items-center gap-1 ${
+                activeTab === "results" 
+                  ? "text-primary border-primary" 
+                  : "text-muted-foreground border-transparent hover:text-foreground"
+              }`}
+              onClick={() => setActiveTab("results")}
+              data-testid="tab-results"
+            >
+              <BarChart3 className="w-4 h-4" />
+              <span>Результаты</span>
+            </button>
+            <button 
+              className={`px-2 py-3 text-xs font-medium border-b-2 transition-colors flex flex-col items-center gap-1 ${
+                activeTab === "reports" 
+                  ? "text-primary border-primary" 
+                  : "text-muted-foreground border-transparent hover:text-foreground"
+              }`}
+              onClick={() => setActiveTab("reports")}
+              data-testid="tab-reports"
+            >
+              <FileText className="w-4 h-4" />
+              <span>Отчёты</span>
+            </button>
+            <button 
+              className={`px-2 py-3 text-xs font-medium border-b-2 transition-colors flex flex-col items-center gap-1 ${
+                activeTab === "audit" 
+                  ? "text-primary border-primary" 
+                  : "text-muted-foreground border-transparent hover:text-foreground"
+              }`}
+              onClick={() => setActiveTab("audit")}
+              data-testid="tab-audit"
+            >
+              <History className="w-4 h-4" />
+              <span>Аудит</span>
+            </button>
+          </div>
+
+          {/* Десктопная навигация */}
+          <div className="hidden md:flex space-x-8">
             <button 
               className={`px-4 py-3 text-sm font-medium border-b-2 transition-colors ${
                 activeTab === "polls" 

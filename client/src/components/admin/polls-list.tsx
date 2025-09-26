@@ -108,7 +108,91 @@ export function PollsList({ onEditPoll }: PollsListProps) {
       </CardHeader>
       
       <CardContent className="p-0">
-        <div className="overflow-x-auto">
+        {/* Мобильная версия - карточки */}
+        <div className="md:hidden space-y-3 p-4">
+          {filteredPolls.map((poll) => {
+            const status = getPollStatus(poll);
+            return (
+              <Card 
+                key={poll.id} 
+                className="shadow-sm border"
+                data-testid={`poll-card-${poll.id}`}
+              >
+                <CardContent className="p-4">
+                  <div className="space-y-3">
+                    {/* Заголовок и статус */}
+                    <div className="flex items-start justify-between">
+                      <div className="flex-1 min-w-0">
+                        <h3 className="font-medium text-foreground truncate" title={poll.title}>{poll.title}</h3>
+                        <p className="text-xs text-muted-foreground">#{poll.id.slice(-8).toUpperCase()}</p>
+                      </div>
+                      <Badge 
+                        variant={status.variant}
+                        className="cursor-pointer ml-2 flex-shrink-0 min-h-[44px] px-3 active:scale-95 transition-transform"
+                        onClick={() => togglePollStatus(poll)}
+                        data-testid={`badge-status-${poll.id}`}
+                        aria-label={`Изменить статус: текущий статус ${status.text}`}
+                        title="Нажмите для изменения статуса"
+                      >
+                        {status.text}
+                      </Badge>
+                    </div>
+                    
+                    {/* Период и бюллетени */}
+                    <div className="grid grid-cols-2 gap-4 text-sm">
+                      <div>
+                        <p className="text-muted-foreground">Период:</p>
+                        <p className="text-foreground">
+                          {new Date(poll.startAt).toLocaleDateString('ru-RU', { day: '2-digit', month: '2-digit' })} - 
+                          {new Date(poll.endAt).toLocaleDateString('ru-RU', { day: '2-digit', month: '2-digit' })}
+                        </p>
+                      </div>
+                      <div>
+                        <p className="text-muted-foreground">Бюллетени:</p>
+                        <p className="text-foreground font-medium">{poll.ballotCount}</p>
+                      </div>
+                    </div>
+                    
+                    {/* Действия */}
+                    <div className="flex items-center gap-2 pt-2 border-t">
+                      <Button 
+                        variant="ghost" 
+                        size="sm"
+                        onClick={() => onEditPoll(poll.id)}
+                        data-testid={`button-edit-${poll.id}`}
+                        className="flex-1"
+                      >
+                        <Edit2 className="w-4 h-4 mr-1" />
+                        Изменить
+                      </Button>
+                      <Button 
+                        variant="ghost" 
+                        size="sm"
+                        data-testid={`button-results-${poll.id}`}
+                        className="min-w-[44px] min-h-[44px]"
+                        aria-label="Просмотр результатов"
+                      >
+                        <BarChart3 className="w-4 h-4" />
+                      </Button>
+                      <Button 
+                        variant="ghost" 
+                        size="sm"
+                        data-testid={`button-download-${poll.id}`}
+                        className="min-w-[44px] min-h-[44px]"
+                        aria-label="Скачать результаты"
+                      >
+                        <Download className="w-4 h-4" />
+                      </Button>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            );
+          })}
+        </div>
+
+        {/* Десктопная версия - таблица */}
+        <div className="hidden md:block overflow-x-auto">
           <table className="w-full">
             <thead className="bg-muted/50">
               <tr>
