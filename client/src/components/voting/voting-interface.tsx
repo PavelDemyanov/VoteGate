@@ -172,12 +172,13 @@ export function VotingInterface({ votingData, onComplete, onBack }: VotingInterf
                 .map((option) => (
                   <label 
                     key={option.id} 
-                    className="flex items-start gap-3 p-4 border border-border rounded-md hover:bg-muted/30 cursor-pointer transition-colors"
+                    className={`flex items-start gap-3 p-4 border border-border rounded-md hover:bg-muted/30 cursor-pointer transition-colors ${
+                      isNullifyingSelected ? 'opacity-50' : ''
+                    }`}
                   >
                     <Checkbox 
                       checked={selectedOptions.includes(option.id)}
                       onCheckedChange={(checked) => handleOptionChange(option.id, checked as boolean)}
-                      disabled={isNullifyingSelected}
                       className="mt-1"
                       data-testid={`checkbox-option-${option.id}`}
                     />
