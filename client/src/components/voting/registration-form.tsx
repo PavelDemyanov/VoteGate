@@ -124,7 +124,7 @@ export function RegistrationForm({ onComplete }: RegistrationFormProps) {
                     name="middleName"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Отчество</FormLabel>
+                        <FormLabel className="flex items-center gap-1">Отчество</FormLabel>
                         <FormControl>
                           <Input 
                             placeholder="Введите отчество" 
@@ -233,16 +233,6 @@ export function RegistrationForm({ onComplete }: RegistrationFormProps) {
                   </div>
                 </div>
                 
-                <Button 
-                  type="button" 
-                  variant="ghost"
-                  className="flex items-center gap-2 text-primary hover:text-primary/80 p-0"
-                  onClick={addParkingSpace}
-                  data-testid="button-add-more-spaces"
-                >
-                  <Plus className="w-4 h-4" />
-                  Добавить ещё машиноместо
-                </Button>
                 
                 <div className="bg-accent/50 p-4 rounded-md border border-accent">
                   <p className="text-sm text-accent-foreground flex items-start gap-2">
