@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import { VotingData, Poll, PollOption } from "@shared/schema";
-import { apiRequest, queryClient } from "@/lib/queryClient";
+import { apiRequest, queryClient, APIError } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { ArrowLeft, Check, AlertTriangle, Info } from "lucide-react";
 
@@ -42,9 +42,25 @@ export function VotingInterface({ votingData, onComplete, onBack }: VotingInterf
       onComplete(data.ballotIds);
     },
     onError: (error: Error) => {
+      let title = "Ошибка при голосовании";
+      let description = error.message;
+      
+      if (error instanceof APIError) {
+        description = error.getUserMessage();
+        
+        // Specific titles for known scenarios
+        if (error.status === 409 || error.message.includes('already submitted')) {
+          title = "Голос уже подан";
+        } else if (error.status === 400 && error.message.includes('not allowed')) {
+          title = "Недопустимое машиноместо";
+        } else if (error.isNetworkError) {
+          title = "Проблемы с сетью";
+        }
+      }
+      
       toast({
-        title: "Ошибка при голосовании",
-        description: error.message,
+        title,
+        description,
         variant: "destructive",
       });
     },

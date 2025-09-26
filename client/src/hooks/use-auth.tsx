@@ -5,7 +5,7 @@ import {
   UseMutationResult,
 } from "@tanstack/react-query";
 import { insertUserSchema, User as SelectUser, InsertUser } from "@shared/schema";
-import { getQueryFn, apiRequest, queryClient } from "../lib/queryClient";
+import { getQueryFn, apiRequest, queryClient, APIError } from "../lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 
 type AuthContextType = {
@@ -40,9 +40,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       queryClient.setQueryData(["/api/user"], user);
     },
     onError: (error: Error) => {
+      let title = "Ошибка входа";
+      let description = error.message;
+      
+      if (error instanceof APIError) {
+        description = error.getUserMessage();
+        
+        if (error.status === 401) {
+          title = "Неверные данные";
+          description = "Неправильный логин или пароль";
+        } else if (error.isNetworkError) {
+          title = "Проблемы с сетью";
+        }
+      }
+      
       toast({
-        title: "Login failed",
-        description: error.message,
+        title,
+        description,
         variant: "destructive",
       });
     },
@@ -57,9 +71,25 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       queryClient.setQueryData(["/api/user"], user);
     },
     onError: (error: Error) => {
+      let title = "Ошибка регистрации";
+      let description = error.message;
+      
+      if (error instanceof APIError) {
+        description = error.getUserMessage();
+        
+        if (error.status === 409) {
+          title = "Пользователь уже существует";
+          description = "Пользователь с таким именем уже зарегистрирован";
+        } else if (error.status === 400) {
+          title = "Неверные данные";
+        } else if (error.isNetworkError) {
+          title = "Проблемы с сетью";
+        }
+      }
+      
       toast({
-        title: "Registration failed",
-        description: error.message,
+        title,
+        description,
         variant: "destructive",
       });
     },
@@ -73,9 +103,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       queryClient.setQueryData(["/api/user"], null);
     },
     onError: (error: Error) => {
+      let title = "Ошибка выхода";
+      let description = error.message;
+      
+      if (error instanceof APIError) {
+        description = error.getUserMessage();
+        
+        if (error.isNetworkError) {
+          title = "Проблемы с сетью";
+        }
+      }
+      
       toast({
-        title: "Logout failed",
-        description: error.message,
+        title,
+        description,
         variant: "destructive",
       });
     },
