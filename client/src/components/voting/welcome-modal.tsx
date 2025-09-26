@@ -1,7 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { TimerDisplay } from "./timer-display";
-import { Vote } from "lucide-react";
+import { Vote, Settings } from "lucide-react";
+import { Link } from "wouter";
 import type { Poll } from "@shared/schema";
 
 interface WelcomeModalProps {
@@ -17,7 +18,14 @@ export function WelcomeModal({ onStartVoting }: WelcomeModalProps) {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm">
-      <div className="bg-card rounded-lg shadow-2xl max-w-2xl w-full mx-4 p-8 border border-border">
+      <div className="bg-card rounded-lg shadow-2xl max-w-2xl w-full mx-4 p-8 border border-border relative">
+        {/* Кнопка админки в верхнем правом углу */}
+        <Link href="/auth" className="absolute top-4 right-4">
+          <Button variant="ghost" size="sm" className="p-2" data-testid="button-admin-login">
+            <Settings className="w-4 h-4" />
+          </Button>
+        </Link>
+        
         <div className="text-center">
           <div className="w-16 h-16 bg-primary/10 rounded-full flex items-center justify-center mx-auto mb-6">
             <Vote className="text-2xl text-primary w-8 h-8" />
