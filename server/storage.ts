@@ -4,6 +4,7 @@ import {
   ballots, 
   ballotChoices,
   users,
+  auditLog,
   type User, 
   type InsertUser,
   type Poll,
@@ -14,6 +15,8 @@ import {
   type InsertBallot,
   type BallotChoice,
   type InsertBallotChoice,
+  type AuditLog,
+  type InsertAuditLog,
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, and, desc, asc, inArray } from "drizzle-orm";
@@ -56,6 +59,19 @@ export interface IStorage {
     totalBallots: number;
     optionCounts: Array<{ optionId: string; count: number; text: string }>;
   }>;
+  
+  // Audit log methods
+  createAuditLog(audit: InsertAuditLog): Promise<AuditLog>;
+  getAuditLogs(limit?: number, offset?: number): Promise<AuditLog[]>;
+  getAuditLogsByUser(userId: string, limit?: number): Promise<AuditLog[]>;
+  getAuditLogsByEntity(entityType: string, entityId: string): Promise<AuditLog[]>;
+  getAuditLogsByFilters(filters: {
+    entityType?: string;
+    entityId?: string;
+    userId?: string;
+    limit?: number;
+    offset?: number;
+  }): Promise<AuditLog[]>;
   
   sessionStore: any;
 }
@@ -205,6 +221,87 @@ export class DatabaseStorage implements IStorage {
       totalBallots,
       optionCounts,
     };
+  }
+
+  async createAuditLog(insertAudit: InsertAuditLog): Promise<AuditLog> {
+    const [audit] = await db
+      .insert(auditLog)
+      .values(insertAudit)
+      .returning();
+    return audit;
+  }
+
+  async getAuditLogs(limit: number = 100, offset: number = 0): Promise<AuditLog[]> {
+    return await db
+      .select()
+      .from(auditLog)
+      .orderBy(desc(auditLog.createdAt))
+      .limit(limit)
+      .offset(offset);
+  }
+
+  async getAuditLogsByUser(userId: string, limit: number = 50): Promise<AuditLog[]> {
+    return await db
+      .select()
+      .from(auditLog)
+      .where(eq(auditLog.userId, userId))
+      .orderBy(desc(auditLog.createdAt))
+      .limit(limit);
+  }
+
+  async getAuditLogsByEntity(entityType: string, entityId: string): Promise<AuditLog[]> {
+    return await db
+      .select()
+      .from(auditLog)
+      .where(and(eq(auditLog.entityType, entityType), eq(auditLog.entityId, entityId)))
+      .orderBy(desc(auditLog.createdAt));
+  }
+
+  async getAuditLogsByFilters(filters: {
+    entityType?: string;
+    entityId?: string;
+    userId?: string;
+    limit?: number;
+    offset?: number;
+  }): Promise<AuditLog[]> {
+    const conditions = [];
+    
+    // Build where conditions dynamically based on provided filters
+    if (filters.entityType) {
+      conditions.push(eq(auditLog.entityType, filters.entityType));
+    }
+    
+    if (filters.entityId) {
+      conditions.push(eq(auditLog.entityId, filters.entityId));
+    }
+    
+    if (filters.userId) {
+      conditions.push(eq(auditLog.userId, filters.userId));
+    }
+    
+    // Build query with proper Drizzle order: select → from → where → orderBy → limit → offset
+    let query = db
+      .select()
+      .from(auditLog);
+    
+    // Apply where clause if any conditions exist
+    if (conditions.length > 0) {
+      query = query.where(conditions.length === 1 ? conditions[0] : and(...conditions));
+    }
+    
+    // Apply ordering
+    query = query.orderBy(desc(auditLog.createdAt));
+    
+    // Apply pagination
+    if (filters.limit !== undefined) {
+      query = query.limit(filters.limit);
+    }
+    
+    if (filters.offset !== undefined) {
+      query = query.offset(filters.offset);
+    }
+    
+    return await query;
   }
 }
 

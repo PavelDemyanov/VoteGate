@@ -53,6 +53,19 @@ export const ballotChoices = pgTable("ballot_choices", {
   optionId: varchar("option_id").notNull().references(() => pollOptions.id, { onDelete: "cascade" }),
 });
 
+export const auditLog = pgTable("audit_log", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  action: text("action").notNull(), // "create_poll", "update_poll", "delete_poll", "create_option", etc.
+  entityType: text("entity_type").notNull(), // "poll", "poll_option", "user", etc.
+  entityId: varchar("entity_id"), // ID of the affected entity
+  oldValues: json("old_values"), // Previous state for updates/deletes
+  newValues: json("new_values"), // New state for creates/updates
+  ipAddress: text("ip_address"),
+  userAgent: text("user_agent"),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow(),
+});
+
 // Relations
 export const pollsRelations = relations(polls, ({ many }) => ({
   options: many(pollOptions),
@@ -72,6 +85,14 @@ export const ballotsRelations = relations(ballots, ({ one, many }) => ({
 export const ballotChoicesRelations = relations(ballotChoices, ({ one }) => ({
   ballot: one(ballots, { fields: [ballotChoices.ballotId], references: [ballots.id] }),
   option: one(pollOptions, { fields: [ballotChoices.optionId], references: [pollOptions.id] }),
+}));
+
+export const auditLogRelations = relations(auditLog, ({ one }) => ({
+  user: one(users, { fields: [auditLog.userId], references: [users.id] }),
+}));
+
+export const usersRelations = relations(users, ({ many }) => ({
+  auditLogs: many(auditLog),
 }));
 
 // Insert schemas
@@ -97,6 +118,11 @@ export const insertBallotSchema = createInsertSchema(ballots).omit({
 
 export const insertBallotChoiceSchema = createInsertSchema(ballotChoices).omit({
   id: true,
+});
+
+export const insertAuditLogSchema = createInsertSchema(auditLog).omit({
+  id: true,
+  createdAt: true,
 });
 
 // Validation schema for registration (first step)
@@ -141,5 +167,7 @@ export type Ballot = typeof ballots.$inferSelect;
 export type InsertBallot = z.infer<typeof insertBallotSchema>;
 export type BallotChoice = typeof ballotChoices.$inferSelect;
 export type InsertBallotChoice = z.infer<typeof insertBallotChoiceSchema>;
+export type AuditLog = typeof auditLog.$inferSelect;
+export type InsertAuditLog = z.infer<typeof insertAuditLogSchema>;
 export type RegistrationData = z.infer<typeof registrationDataSchema>;
 export type VotingData = z.infer<typeof votingDataSchema>;

@@ -3,6 +3,7 @@ import { createServer, type Server } from "http";
 import { setupAuth } from "./auth";
 import { storage } from "./storage";
 import { votingDataSchema, insertPollSchema } from "@shared/schema";
+import { AuditLogger, AUDIT_ACTIONS } from "./audit";
 import { z } from "zod";
 
 export function registerRoutes(app: Express): Server {
@@ -154,6 +155,17 @@ export function registerRoutes(app: Express): Server {
     try {
       const validatedData = insertPollSchema.parse(req.body);
       const poll = await storage.createPoll(validatedData);
+      
+      // Log the poll creation
+      await AuditLogger.logPollAction(
+        req.user.id,
+        'create',
+        poll.id,
+        undefined,
+        validatedData,
+        req
+      );
+      
       res.json(poll);
     } catch (error) {
       if (error instanceof z.ZodError) {
@@ -171,7 +183,22 @@ export function registerRoutes(app: Express): Server {
     try {
       const pollId = req.params.id;
       const updates = insertPollSchema.partial().parse(req.body);
+      
+      // Get old values for audit
+      const oldPoll = await storage.getPoll(pollId);
+      
       const poll = await storage.updatePoll(pollId, updates);
+      
+      // Log the poll update
+      await AuditLogger.logPollAction(
+        req.user.id,
+        'update',
+        poll.id,
+        oldPoll,
+        updates,
+        req
+      );
+      
       res.json(poll);
     } catch (error) {
       if (error instanceof z.ZodError) {
@@ -197,10 +224,22 @@ export function registerRoutes(app: Express): Server {
   // Create poll option (admin)
   app.post("/api/admin/polls/:id/options", requireAdmin, async (req, res) => {
     try {
-      const option = await storage.createPollOption({
+      const optionData = {
         ...req.body,
         pollId: req.params.id,
-      });
+      };
+      const option = await storage.createPollOption(optionData);
+      
+      // Log the poll option creation using validated data
+      await AuditLogger.logPollOptionAction(
+        req.user.id,
+        'create',
+        option.id,
+        undefined,
+        option, // Use validated data returned from storage
+        req
+      );
+      
       res.json(option);
     } catch (error) {
       res.status(500).json({ message: "Failed to create poll option" });
@@ -223,12 +262,119 @@ export function registerRoutes(app: Express): Server {
         })
       );
 
+      // Log access to sensitive poll results
+      await AuditLogger.logSystemAction(
+        req.user.id,
+        AUDIT_ACTIONS.SYSTEM.EXPORT_RESULTS,
+        { pollId: req.params.id, resultsCount: detailedBallots.length },
+        req
+      );
+
       res.json({
         ...results,
         ballots: detailedBallots,
       });
     } catch (error) {
       res.status(500).json({ message: "Failed to fetch poll results" });
+    }
+  });
+
+  // Audit log routes (admin)
+  
+  // Get audit logs (admin)
+  app.get("/api/admin/audit-logs", requireAdmin, async (req, res) => {
+    try {
+      const limit = parseInt(req.query.limit as string) || 50;
+      const offset = parseInt(req.query.offset as string) || 0;
+      const entityType = req.query.entityType as string;
+      const entityId = req.query.entityId as string;
+      const userId = req.query.userId as string;
+      
+      let auditLogs;
+      
+      // Use database-level filtering for all requests
+      auditLogs = await storage.getAuditLogsByFilters({
+        entityType,
+        entityId,
+        userId,
+        limit,
+        offset,
+      });
+      
+      // Log access to audit trail
+      await AuditLogger.logSystemAction(
+        req.user.id,
+        AUDIT_ACTIONS.SYSTEM.VIEW_AUDIT_LOG,
+        { limit, offset, entityType, entityId, userId, recordsReturned: auditLogs.length },
+        req
+      );
+      
+      res.json(auditLogs);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch audit logs" });
+    }
+  });
+
+  // Get audit logs for specific entity (admin)
+  app.get("/api/admin/audit-logs/entity/:entityType/:entityId", requireAdmin, async (req, res) => {
+    try {
+      const { entityType, entityId } = req.params;
+      const auditLogs = await storage.getAuditLogsByEntity(entityType, entityId);
+      
+      // Log access to specific entity audit trail
+      await AuditLogger.logSystemAction(
+        req.user.id,
+        'view_entity_audit_log',
+        { entityType, entityId, recordsReturned: auditLogs.length },
+        req
+      );
+      
+      res.json(auditLogs);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch entity audit logs" });
+    }
+  });
+
+  // Get audit logs for specific user (admin)
+  app.get("/api/admin/audit-logs/user/:userId", requireAdmin, async (req, res) => {
+    try {
+      const userId = req.params.userId;
+      const limit = parseInt(req.query.limit as string) || 50;
+      const auditLogs = await storage.getAuditLogsByUser(userId, limit);
+      
+      // Log access to user audit trail
+      await AuditLogger.logSystemAction(
+        req.user.id,
+        'view_user_audit_log',
+        { targetUserId: userId, recordsReturned: auditLogs.length },
+        req
+      );
+      
+      res.json(auditLogs);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch user audit logs" });
+    }
+  });
+
+  // Get audit system health status (admin)
+  app.get("/api/admin/audit-health", requireAdmin, async (req, res) => {
+    try {
+      const healthStatus = AuditLogger.getAuditHealthStatus();
+      
+      res.json({
+        ...healthStatus,
+        status: healthStatus.isHealthy ? 'healthy' : 'degraded',
+        timestamp: new Date().toISOString(),
+      });
+    } catch (error) {
+      res.status(500).json({ 
+        message: "Failed to fetch audit health status",
+        status: 'unknown',
+        isHealthy: false,
+        failureCount: -1,
+        lastFailureTime: null,
+        timestamp: new Date().toISOString(),
+      });
     }
   });
 

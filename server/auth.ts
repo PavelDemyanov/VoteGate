@@ -6,6 +6,7 @@ import { scrypt, randomBytes, timingSafeEqual } from "crypto";
 import { promisify } from "util";
 import { storage } from "./storage";
 import { User as SelectUser } from "@shared/schema";
+import { AuditLogger } from "./audit";
 
 declare global {
   namespace Express {
@@ -69,21 +70,56 @@ export function setupAuth(app: Express) {
       password: await hashPassword(req.body.password),
     });
 
+    // Log user registration
+    await AuditLogger.logUserAction(
+      user.id,
+      'create',
+      user.id,
+      undefined,
+      { username: user.username, role: user.role },
+      req
+    );
+
     req.login(user, (err) => {
       if (err) return next(err);
       res.status(201).json(user);
     });
   });
 
-  app.post("/api/login", passport.authenticate("local"), (req, res) => {
+  app.post("/api/login", passport.authenticate("local"), async (req, res) => {
+    // Log successful login
+    await AuditLogger.logUserAction(
+      req.user.id,
+      'login',
+      req.user.id,
+      undefined,
+      { username: req.user.username, loginTime: new Date().toISOString() },
+      req
+    );
+    
     res.status(200).json(req.user);
   });
 
-  app.post("/api/logout", (req, res, next) => {
+  app.post("/api/logout", async (req, res, next) => {
+    const userId = req.user?.id;
+    const username = req.user?.username;
+    
     req.logout((err) => {
       if (err) return next(err);
       res.sendStatus(200);
     });
+    
+    // Log logout after successful logout
+    if (userId) {
+      await AuditLogger.logUserAction(
+        userId,
+        'logout',
+        userId,
+        undefined,
+        { username, logoutTime: new Date().toISOString() },
+        req
+      );
+    }
   });
 
   app.get("/api/user", (req, res) => {

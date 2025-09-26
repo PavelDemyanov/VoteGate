@@ -2,6 +2,7 @@ import { useState } from "react";
 import { PollsList } from "@/components/admin/polls-list";
 import { PollForm } from "@/components/admin/poll-form";
 import { ResultsView } from "@/components/admin/results-view";
+import { AuditLogViewer } from "@/components/admin/audit-log";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/use-auth";
 import { Link } from "wouter";
@@ -169,10 +170,7 @@ export default function AdminPage() {
         )}
         
         {activeTab === "audit" && (
-          <div className="bg-card rounded-lg shadow-sm border border-border p-8 text-center">
-            <h3 className="text-lg font-semibold text-foreground mb-2">Журнал аудита</h3>
-            <p className="text-muted-foreground">История действий администраторов будет доступна в следующей версии</p>
-          </div>
+          <AuditLogViewer />
         )}
       </main>
     </div>
