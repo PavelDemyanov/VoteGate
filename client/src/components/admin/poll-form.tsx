@@ -38,9 +38,24 @@ const pollFormSchema = z.object({
     isNullifying: z.boolean().default(false),
     order: z.number(),
   })).default([]), // Убираем валидацию min(1) - используем state
+  allSpacesAllowed: z.boolean().default(false),
   allowedRangesText: z.string().optional(),
   allowedSpacesText: z.string().optional(),
-});
+}).refine(
+  (data) => {
+    // Если "Все машиноместа" не включено, то должны быть указаны диапазоны или отдельные места
+    if (!data.allSpacesAllowed) {
+      const hasRanges = data.allowedRangesText && data.allowedRangesText.trim().length > 0;
+      const hasSpaces = data.allowedSpacesText && data.allowedSpacesText.trim().length > 0;
+      return hasRanges || hasSpaces;
+    }
+    return true;
+  },
+  {
+    message: "Укажите машиноместа или включите 'Все машиноместа'",
+    path: ["allowedRangesText"], // Показываем ошибку у первого поля
+  }
+);
 
 type PollFormData = z.infer<typeof pollFormSchema>;
 
@@ -79,6 +94,7 @@ export function PollForm({ pollId, onComplete }: PollFormProps) {
       countingMode: "per_space",
       allowedRanges: [],
       allowedSpaces: [],
+      allSpacesAllowed: false,
       allowedRangesText: "",
       allowedSpacesText: "",
       options: [],
@@ -102,6 +118,7 @@ export function PollForm({ pollId, onComplete }: PollFormProps) {
         countingMode: poll.countingMode,
         allowedRanges: poll.allowedRanges,
         allowedSpaces: poll.allowedSpaces,
+        allSpacesAllowed: poll.allowedRanges.length === 0 && poll.allowedSpaces.length === 0,
         allowedRangesText: poll.allowedRanges
           .map(range => `${range.from}-${range.to}`)
           .join(", "),
@@ -254,8 +271,8 @@ export function PollForm({ pollId, onComplete }: PollFormProps) {
       ...data,
       startAt: new Date(data.startAt),
       endAt: new Date(data.endAt),
-      allowedRanges: parseRanges(data.allowedRangesText || ""),
-      allowedSpaces: parseSpaces(data.allowedSpacesText || ""),
+      allowedRanges: data.allSpacesAllowed ? [] : parseRanges(data.allowedRangesText || ""),
+      allowedSpaces: data.allSpacesAllowed ? [] : parseSpaces(data.allowedSpacesText || ""),
       options: validOptions, // Используем варианты из state
     };
 
@@ -436,50 +453,83 @@ export function PollForm({ pollId, onComplete }: PollFormProps) {
           {/* Parking Spaces */}
           <Card>
             <CardHeader>
-              <CardTitle>Разрешённые машиноместа</CardTitle>
+              <CardTitle>Разрешённые машиноместа *</CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
               <FormField
                 control={form.control}
-                name="allowedRangesText"
+                name="allSpacesAllowed"
                 render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Диапазоны машиномест</FormLabel>
+                  <FormItem className="flex flex-row items-center justify-between rounded-lg border p-4">
+                    <div className="space-y-0.5">
+                      <FormLabel className="text-base">Все машиноместа</FormLabel>
+                      <FormDescription>
+                        Разрешить голосование владельцам всех машиномест
+                      </FormDescription>
+                    </div>
                     <FormControl>
-                      <Input 
-                        placeholder="например: 30-57, 101-150" 
-                        {...field} 
-                        data-testid="input-allowed-ranges"
+                      <Switch 
+                        checked={field.value}
+                        onCheckedChange={field.onChange}
+                        data-testid="switch-all-spaces-allowed"
                       />
                     </FormControl>
-                    <FormDescription>
-                      Укажите диапазоны через запятую в формате: от-до
-                    </FormDescription>
-                    <FormMessage />
                   </FormItem>
                 )}
               />
 
-              <FormField
-                control={form.control}
-                name="allowedSpacesText"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Отдельные машиноместа</FormLabel>
-                    <FormControl>
-                      <Input 
-                        placeholder="например: 25, 58, 99" 
-                        {...field} 
-                        data-testid="input-allowed-spaces"
-                      />
-                    </FormControl>
-                    <FormDescription>
-                      Укажите номера через запятую, если нужны отдельные места
-                    </FormDescription>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
+              {!form.watch("allSpacesAllowed") && (
+                <>
+                  <FormField
+                    control={form.control}
+                    name="allowedRangesText"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel className={form.formState.errors.allowedRangesText ? "text-destructive" : ""}>
+                          Диапазоны машиномест
+                        </FormLabel>
+                        <FormControl>
+                          <Input 
+                            placeholder="например: 30-57, 101-150" 
+                            {...field} 
+                            data-testid="input-allowed-ranges"
+                            className={form.formState.errors.allowedRangesText ? "border-destructive focus:ring-destructive" : ""}
+                          />
+                        </FormControl>
+                        <FormDescription>
+                          Укажите диапазоны через запятую в формате: от-до
+                        </FormDescription>
+                        <FormMessage className="text-destructive" />
+                      </FormItem>
+                    )}
+                  />
+
+                  <FormField
+                    control={form.control}
+                    name="allowedSpacesText"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Отдельные машиноместа</FormLabel>
+                        <FormControl>
+                          <Input 
+                            placeholder="например: 25, 58, 99" 
+                            {...field} 
+                            data-testid="input-allowed-spaces"
+                          />
+                        </FormControl>
+                        <FormDescription>
+                          Укажите номера через запятую, если нужны отдельные места
+                        </FormDescription>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+
+                  <div className="text-sm text-muted-foreground p-3 bg-muted/50 rounded-md">
+                    <strong>Обязательно:</strong> Укажите хотя бы одно поле выше или включите "Все машиноместа"
+                  </div>
+                </>
+              )}
 
               <FormField
                 control={form.control}
