@@ -58,27 +58,27 @@ export function ConfirmationScreen({ votingData, ballotIds, accessCode, onReturn
             <h3 className="text-lg font-semibold text-foreground mb-4">Сводка голосования</h3>
             
             <div className="space-y-3 text-sm">
-              <div className="flex justify-between">
-                <span className="text-muted-foreground">Время подачи:</span>
-                <span className="font-medium" data-testid="text-submission-time">
+              <div className="flex justify-between items-start">
+                <span className="text-muted-foreground flex-shrink-0">Время подачи:</span>
+                <span className="font-medium text-right ml-2" data-testid="text-submission-time">
                   {currentTime.toLocaleString('ru-RU')}
                 </span>
               </div>
-              <div className="flex justify-between">
-                <span className="text-muted-foreground">Голосующий:</span>
-                <span className="font-medium" data-testid="text-voter-full-name">
+              <div className="flex justify-between items-start">
+                <span className="text-muted-foreground flex-shrink-0">Голосующий:</span>
+                <span className="font-medium text-right ml-2" data-testid="text-voter-full-name">
                   {`${votingData.lastName} ${votingData.firstName} ${votingData.middleName || ''}`.trim()}
                 </span>
               </div>
-              <div className="flex justify-between">
-                <span className="text-muted-foreground">Машиноместа:</span>
-                <span className="font-medium" data-testid="text-parking-spaces">
+              <div className="flex justify-between items-start">
+                <span className="text-muted-foreground flex-shrink-0">Машиноместа:</span>
+                <span className="font-medium text-right ml-2" data-testid="text-parking-spaces">
                   {votingData.parkingSpaces.join(', ')}
                 </span>
               </div>
               <div className="flex justify-between items-start">
-                <span className="text-muted-foreground">Количество бюллетеней:</span>
-                <span className="font-medium" data-testid="text-ballot-count">
+                <span className="text-muted-foreground flex-shrink-0">Количество бюллетеней:</span>
+                <span className="font-medium text-right ml-2" data-testid="text-ballot-count">
                   {ballotIds.length}
                 </span>
               </div>
