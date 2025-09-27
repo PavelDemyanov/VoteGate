@@ -80,17 +80,18 @@ export default function AdminPage() {
                 <LogOut className="w-4 h-4" />
               </Button>
             </div>
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between gap-2">
               <Button 
                 onClick={() => setShowPollForm(true)}
                 data-testid="button-create-poll"
                 size="sm"
-                className="flex-1 mr-2"
+                className="flex-1 min-h-[44px] touch-manipulation"
+                style={{ touchAction: 'manipulation' }}
               >
                 <Plus className="w-4 h-4 mr-1" />
                 Новое голосование
               </Button>
-              <span className="text-xs text-muted-foreground">Привет, {user?.username}</span>
+              <span className="text-xs text-muted-foreground whitespace-nowrap">Привет, {user?.username}</span>
             </div>
           </div>
 
