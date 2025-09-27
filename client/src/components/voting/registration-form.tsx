@@ -111,6 +111,54 @@ export function RegistrationForm({ onComplete, onBack }: RegistrationFormProps) 
     return formatted;
   };
 
+  const setPhoneCursorPosition = (input: HTMLInputElement, value: string) => {
+    // Set cursor position in the logical place for user input
+    setTimeout(() => {
+      if (!value || value === '+7' || value === '+7 ') {
+        // Empty field or just country code - position after "+7 " where user starts typing
+        input.setSelectionRange(3, 3);
+      } else if (value.startsWith('+7 (') && value.includes(')')) {
+        // Has area code, position based on content
+        const digits = value.replace(/\D/g, '');
+        if (digits.length <= 4) {
+          // Still entering area code
+          const areaCodeLength = digits.length - 1; // subtract country code
+          const pos = 4 + areaCodeLength; // after "+7 (" + area code digits
+          input.setSelectionRange(pos, pos);
+        } else {
+          // Area code complete, position at end
+          input.setSelectionRange(value.length, value.length);
+        }
+      } else {
+        // Default to end of field
+        input.setSelectionRange(value.length, value.length);
+      }
+    }, 0);
+  };
+
+  const handlePhoneFocus = (e: React.FocusEvent<HTMLInputElement>) => {
+    const input = e.target;
+    const value = input.value;
+    
+    if (!value) {
+      // Empty field - set base format and position cursor
+      const newValue = '+7 ';
+      form.setValue("phone", newValue);
+      // Position cursor at the end where user should start typing
+      setTimeout(() => {
+        input.setSelectionRange(3, 3); // After "+7 "
+      }, 0);
+    } else {
+      setPhoneCursorPosition(input, value);
+    }
+  };
+
+  const handlePhoneClick = (e: React.MouseEvent<HTMLInputElement>) => {
+    const input = e.target as HTMLInputElement;
+    const value = input.value;
+    setPhoneCursorPosition(input, value);
+  };
+
   const onSubmit = (data: RegistrationData) => {
     // Convert registration data to voting data by adding empty selectedOptions
     const votingData: VotingData = {
@@ -223,7 +271,11 @@ export function RegistrationForm({ onComplete, onBack }: RegistrationFormProps) 
                           onChange={(e) => {
                             const formatted = handlePhoneChange(e.target.value, field.value || "");
                             field.onChange(formatted);
+                            // Set cursor position after change
+                            setTimeout(() => setPhoneCursorPosition(e.target, formatted), 0);
                           }}
+                          onFocus={handlePhoneFocus}
+                          onClick={handlePhoneClick}
                           data-testid="input-phone"
                         />
                       </FormControl>
