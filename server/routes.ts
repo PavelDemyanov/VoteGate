@@ -6,6 +6,28 @@ import { votingDataSchema, insertPollSchema } from "@shared/schema";
 import { AuditLogger, AUDIT_ACTIONS } from "./audit";
 import { z } from "zod";
 
+// Schema for phone lookup
+const phoneLookupSchema = z.object({
+  phone: z.string()
+    .transform((phone) => {
+      // Normalize the phone number to +7XXXXXXXXXX format
+      const cleaned = phone.replace(/\D/g, '');
+      if (cleaned.startsWith('8') && cleaned.length === 11) {
+        return '+7' + cleaned.slice(1);
+      }
+      if (cleaned.startsWith('7') && cleaned.length === 11) {
+        return '+' + cleaned;
+      }
+      if (cleaned.length === 10) {
+        return '+7' + cleaned;
+      }
+      return phone;
+    })
+    .refine((phone) => /^\+7\d{10}$/.test(phone), {
+      message: "Некорректный номер телефона"
+    }),
+});
+
 export function registerRoutes(app: Express): Server {
   // Setup authentication routes
   setupAuth(app);
@@ -100,6 +122,7 @@ export function registerRoutes(app: Express): Server {
           middleName: validatedData.middleName,
           phone: validatedData.phone,
           parkingSpace,
+          isPublic: validatedData.isPublic,
         });
 
         ballotIds.push(ballot.id);
@@ -126,6 +149,65 @@ export function registerRoutes(app: Express): Server {
         });
       }
       res.status(500).json({ message: "Failed to submit vote" });
+    }
+  });
+
+  // Results lookup endpoints
+
+  // Check phone and get personal results
+  app.post("/api/polls/:id/results-lookup", async (req, res) => {
+    try {
+      const pollId = req.params.id;
+      const poll = await storage.getPoll(pollId);
+      
+      if (!poll) {
+        return res.status(404).json({ message: "Poll not found" });
+      }
+
+      // Validate phone number
+      const validatedData = phoneLookupSchema.parse(req.body);
+      
+      // Check if phone has any ballots for this poll
+      const userBallots = await storage.getBallotsByPhone(pollId, validatedData.phone);
+      
+      if (userBallots.length === 0) {
+        return res.status(404).json({ 
+          message: "Номер телефона не найден среди участников голосования" 
+        });
+      }
+
+      // Return personal ballots with choices
+      res.json({
+        message: "Результаты найдены",
+        ballots: userBallots
+      });
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ 
+          message: "Validation error", 
+          errors: error.errors 
+        });
+      }
+      res.status(500).json({ message: "Failed to lookup results" });
+    }
+  });
+
+  // Get public results with privacy masking
+  app.get("/api/polls/:id/public-results", async (req, res) => {
+    try {
+      const pollId = req.params.id;
+      const poll = await storage.getPoll(pollId);
+      
+      if (!poll) {
+        return res.status(404).json({ message: "Poll not found" });
+      }
+
+      // Get public results with masking
+      const results = await storage.getPublicResults(pollId);
+      
+      res.json(results);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch public results" });
     }
   });
 

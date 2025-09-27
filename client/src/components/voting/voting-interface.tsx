@@ -16,6 +16,7 @@ interface VotingInterfaceProps {
 
 export function VotingInterface({ votingData, onComplete, onBack }: VotingInterfaceProps) {
   const [selectedOptions, setSelectedOptions] = useState<string[]>([]);
+  const [isPublic, setIsPublic] = useState<boolean>(true); // Checkbox for public results
   const { toast } = useToast();
 
   const { data: activePolls = [] } = useQuery<Poll[]>({
@@ -98,6 +99,7 @@ export function VotingInterface({ votingData, onComplete, onBack }: VotingInterf
     const submitData: VotingData = {
       ...votingData,
       selectedOptions,
+      isPublic,
     };
 
     submitVoteMutation.mutate(submitData);
@@ -220,6 +222,26 @@ export function VotingInterface({ votingData, onComplete, onBack }: VotingInterf
                 <Info className="w-4 h-4 mt-0.5 text-primary flex-shrink-0" />
                 Вы можете выбрать несколько вариантов, кроме случая выбора варианта "Не согласен ни при каких условиях"
               </p>
+            </div>
+
+            {/* Privacy Settings */}
+            <div className="bg-muted/50 p-4 rounded-md border border-muted">
+              <label className="flex items-start gap-3 cursor-pointer">
+                <Checkbox 
+                  checked={isPublic}
+                  onCheckedChange={(checked) => setIsPublic(checked as boolean)}
+                  className="mt-0.5"
+                  data-testid="checkbox-public-results"
+                />
+                <div className="flex-1">
+                  <div className="text-sm font-medium text-foreground">
+                    Отображать мои результаты публично
+                  </div>
+                  <div className="text-xs text-muted-foreground mt-1">
+                    Разрешает другим участникам голосования видеть ваши ФИО, номер телефона, парковочное место и выбранные варианты. Если отключено - ваши данные будут скрыты звездочками в общих результатах.
+                  </div>
+                </div>
+              </label>
             </div>
           </div>
 

@@ -44,6 +44,7 @@ export const ballots = pgTable("ballots", {
   middleName: text("middle_name"),
   phone: text("phone").notNull(),
   parkingSpace: integer("parking_space").notNull(),
+  isPublic: boolean("is_public").notNull().default(true),
   submittedAt: timestamp("submitted_at", { withTimezone: true }).defaultNow(),
 });
 
@@ -64,6 +65,12 @@ export const auditLog = pgTable("audit_log", {
   ipAddress: text("ip_address"),
   userAgent: text("user_agent"),
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow(),
+});
+
+export const session = pgTable("session", {
+  sid: varchar("sid").primaryKey(),
+  sess: json("sess").notNull(),
+  expire: timestamp("expire").notNull(),
 });
 
 // Relations
@@ -117,6 +124,8 @@ export const insertPollOptionSchema = createInsertSchema(pollOptions).omit({
 export const insertBallotSchema = createInsertSchema(ballots).omit({
   id: true,
   submittedAt: true,
+}).extend({
+  isPublic: z.boolean().default(true),
 });
 
 export const insertBallotChoiceSchema = createInsertSchema(ballotChoices).omit({
@@ -157,6 +166,7 @@ export const registrationDataSchema = z.object({
 // Validation schema for voting (complete data)
 export const votingDataSchema = registrationDataSchema.extend({
   selectedOptions: z.array(z.string()).min(1, "Выберите хотя бы один вариант"),
+  isPublic: z.boolean().default(true),
 });
 
 // Types

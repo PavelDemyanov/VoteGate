@@ -61,6 +61,23 @@ export interface IStorage {
     optionCounts: Array<{ optionId: string; count: number; text: string }>;
   }>;
   
+  // Public results methods
+  getBallotsByPhone(pollId: string, phone: string): Promise<Array<Ballot & { choices: Array<BallotChoice & { optionText: string }> }>>;
+  getPublicResults(pollId: string): Promise<{
+    totalBallots: number;
+    optionCounts: Array<{ optionId: string; count: number; text: string }>;
+    ballotDetails: Array<{
+      id: string;
+      lastName: string;
+      firstName: string; 
+      middleName: string | null;
+      phone: string;
+      parkingSpace: number;
+      isPublic: boolean;
+      choices: Array<{ optionId: string; optionText: string }>;
+    }>;
+  }>;
+  
   // Audit log methods
   createAuditLog(audit: InsertAuditLog): Promise<AuditLog>;
   getAuditLogs(limit?: number, offset?: number): Promise<AuditLog[]>;
@@ -229,6 +246,90 @@ export class DatabaseStorage implements IStorage {
     return {
       totalBallots,
       optionCounts,
+    };
+  }
+
+  async getBallotsByPhone(pollId: string, phone: string): Promise<Array<Ballot & { choices: Array<BallotChoice & { optionText: string }> }>> {
+    const userBallots = await db
+      .select()
+      .from(ballots)
+      .where(and(eq(ballots.pollId, pollId), eq(ballots.phone, phone)));
+
+    const results = [];
+    for (const ballot of userBallots) {
+      const choices = await db
+        .select({
+          id: ballotChoices.id,
+          ballotId: ballotChoices.ballotId,
+          optionId: ballotChoices.optionId,
+          optionText: pollOptions.text,
+        })
+        .from(ballotChoices)
+        .innerJoin(pollOptions, eq(ballotChoices.optionId, pollOptions.id))
+        .where(eq(ballotChoices.ballotId, ballot.id));
+
+      results.push({
+        ...ballot,
+        choices,
+      });
+    }
+
+    return results;
+  }
+
+  async getPublicResults(pollId: string): Promise<{
+    totalBallots: number;
+    optionCounts: Array<{ optionId: string; count: number; text: string }>;
+    ballotDetails: Array<{
+      id: string;
+      lastName: string;
+      firstName: string; 
+      middleName: string | null;
+      phone: string;
+      parkingSpace: number;
+      isPublic: boolean;
+      choices: Array<{ optionId: string; optionText: string }>;
+    }>;
+  }> {
+    // Get basic poll results
+    const basicResults = await this.getPollResults(pollId);
+
+    // Get detailed ballot information with choices
+    const allBallots = await db
+      .select()
+      .from(ballots)
+      .where(eq(ballots.pollId, pollId))
+      .orderBy(desc(ballots.submittedAt));
+
+    const ballotDetails = [];
+    for (const ballot of allBallots) {
+      const choices = await db
+        .select({
+          optionId: ballotChoices.optionId,
+          optionText: pollOptions.text,
+        })
+        .from(ballotChoices)
+        .innerJoin(pollOptions, eq(ballotChoices.optionId, pollOptions.id))
+        .where(eq(ballotChoices.ballotId, ballot.id));
+
+      // Apply masking for private ballots
+      const maskedBallot = {
+        id: ballot.id,
+        lastName: ballot.isPublic ? ballot.lastName : "*".repeat(ballot.lastName.length),
+        firstName: ballot.isPublic ? ballot.firstName : "*".repeat(ballot.firstName.length),
+        middleName: ballot.middleName && !ballot.isPublic ? "*".repeat(ballot.middleName.length) : ballot.middleName,
+        phone: ballot.isPublic ? ballot.phone : ballot.phone.replace(/(\+7)(\d{3})(\d{3})(\d{2})(\d{2})/, "$1***$4$5"),
+        parkingSpace: ballot.isPublic ? ballot.parkingSpace : 0, // Hide parking space for private
+        isPublic: ballot.isPublic,
+        choices: ballot.isPublic ? choices : choices.map(c => ({ optionId: c.optionId, optionText: "*".repeat(c.optionText.length) })),
+      };
+
+      ballotDetails.push(maskedBallot);
+    }
+
+    return {
+      ...basicResults,
+      ballotDetails,
     };
   }
 

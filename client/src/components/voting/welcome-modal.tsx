@@ -1,7 +1,9 @@
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { TimerDisplay } from "./timer-display";
-import { Vote, Settings } from "lucide-react";
+import { ResultsViewer } from "../results/results-viewer";
+import { Vote, Settings, BarChart3 } from "lucide-react";
 import { Link } from "wouter";
 import type { Poll } from "@shared/schema";
 
@@ -10,11 +12,26 @@ interface WelcomeModalProps {
 }
 
 export function WelcomeModal({ onStartVoting }: WelcomeModalProps) {
+  const [showResults, setShowResults] = useState(false);
   const { data: activePolls = [], isLoading } = useQuery<Poll[]>({
     queryKey: ["/api/polls/active"],
   });
 
   const activePoll = activePolls[0]; // Use first active poll
+
+  const handleViewResults = () => {
+    if (activePoll) {
+      setShowResults(true);
+    }
+  };
+
+  const handleCloseResults = () => {
+    setShowResults(false);
+  };
+
+  if (showResults && activePoll) {
+    return <ResultsViewer poll={activePoll} onClose={handleCloseResults} />;
+  }
 
   return (
     <div className="min-h-screen bg-background">
@@ -98,8 +115,16 @@ export function WelcomeModal({ onStartVoting }: WelcomeModalProps) {
                 </svg>
                 Приступить к голосованию
               </Button>
-              <Button variant="secondary" data-testid="button-learn-more" size="lg">
-                Узнать больше
+              <Button 
+                variant="secondary" 
+                onClick={handleViewResults}
+                disabled={!activePoll}
+                className="flex items-center gap-2"
+                data-testid="button-view-results" 
+                size="lg"
+              >
+                <BarChart3 className="w-4 h-4" />
+                Посмотреть результаты
               </Button>
             </div>
           </div>
