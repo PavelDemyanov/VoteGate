@@ -9,7 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { formatPhoneNumber } from "@/lib/phone-validation";
-import { Search, Eye, EyeOff, User, Users } from "lucide-react";
+import { Search, Eye, EyeOff, User, Users, X } from "lucide-react";
 import type { Poll, Ballot, BallotChoice } from "@shared/schema";
 
 interface PersonalBallot extends Ballot {
@@ -18,6 +18,7 @@ interface PersonalBallot extends Ballot {
 
 interface PublicResults {
   totalBallots: number;
+  totalOwners: number;
   optionCounts: Array<{ optionId: string; count: number; text: string }>;
   ballotDetails: Array<{
     id: string;
@@ -150,9 +151,15 @@ export function ResultsViewer({ poll, onClose }: ResultsViewerProps) {
 
   return (
     <div className="w-full max-w-4xl mx-auto">
-      <div className="flex items-center justify-between mb-6">
+      <div className="flex items-center justify-between mb-6 pr-4">
         <h2 className="text-2xl font-bold">Результаты голосования</h2>
-        <Button variant="secondary" onClick={onClose} data-testid="button-close-results">
+        <Button 
+          variant="outline" 
+          onClick={onClose} 
+          data-testid="button-close-results"
+          className="ml-4 px-6 py-2 border-2 hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors"
+        >
+          <X className="w-4 h-4 mr-2" />
           Закрыть
         </Button>
       </div>
@@ -161,11 +168,11 @@ export function ResultsViewer({ poll, onClose }: ResultsViewerProps) {
         <TabsList className="grid w-full grid-cols-2">
           <TabsTrigger value="personal" className="flex items-center gap-2">
             <User className="w-4 h-4" />
-            Личные результаты
+            Личные
           </TabsTrigger>
           <TabsTrigger value="public" className="flex items-center gap-2">
             <Users className="w-4 h-4" />
-            Общие результаты
+            Общие
           </TabsTrigger>
         </TabsList>
 
@@ -245,8 +252,8 @@ export function ResultsViewer({ poll, onClose }: ResultsViewerProps) {
                       <div className="text-sm text-muted-foreground">Вариантов голосования</div>
                     </div>
                     <div className="text-center">
-                      <div className="text-2xl font-bold">{publicResults.ballotDetails.length}</div>
-                      <div className="text-sm text-muted-foreground">Участников</div>
+                      <div className="text-2xl font-bold">{publicResults.totalOwners}</div>
+                      <div className="text-sm text-muted-foreground">Собственников</div>
                     </div>
                   </div>
                 </CardContent>
