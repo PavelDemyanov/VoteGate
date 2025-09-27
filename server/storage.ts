@@ -318,7 +318,7 @@ export class DatabaseStorage implements IStorage {
         lastName: ballot.isPublic ? ballot.lastName : "*".repeat(ballot.lastName.length),
         firstName: ballot.isPublic ? ballot.firstName : "*".repeat(ballot.firstName.length),
         middleName: ballot.middleName && !ballot.isPublic ? "*".repeat(ballot.middleName.length) : ballot.middleName,
-        phone: ballot.phone.replace(/(\+7)(\d{3})(\d{3})(\d{2})(\d{2})/, "$1***$4$5"), // Always mask phone numbers
+        phone: "+7***-**-**", // Always mask phone numbers
         parkingSpace: ballot.isPublic ? ballot.parkingSpace : 0, // Hide parking space for private
         isPublic: ballot.isPublic,
         choices: choices, // Always show choice options

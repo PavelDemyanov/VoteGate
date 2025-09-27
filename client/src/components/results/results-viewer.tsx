@@ -178,27 +178,27 @@ export function ResultsViewer({ poll, onClose }: ResultsViewerProps) {
               {personalResults && personalResults.length > 0 ? (
                 <div className="space-y-4">
                   {personalResults.map((ballot) => (
-                    <div key={ballot.id} className="border rounded-lg p-4">
-                      <div className="flex justify-between items-start mb-3">
-                        <div>
-                          <h4 className="font-medium">
+                    <div key={ballot.id} className="border rounded-lg p-4 space-y-3">
+                      <div className="flex justify-between items-start gap-2 flex-wrap">
+                        <div className="min-w-0 flex-1">
+                          <h4 className="font-medium text-sm md:text-base break-words">
                             {ballot.firstName} {ballot.lastName} {ballot.middleName}
                           </h4>
-                          <p className="text-sm text-muted-foreground">
+                          <p className="text-xs md:text-sm text-muted-foreground mt-1">
                             Телефон: {formatPhone(ballot.phone)}
                           </p>
-                          <p className="text-sm text-muted-foreground">
+                          <p className="text-xs md:text-sm text-muted-foreground">
                             Парковочное место: {ballot.parkingSpace}
                           </p>
                         </div>
-                        <div className="flex items-center gap-2">
+                        <div className="flex-shrink-0">
                           {ballot.isPublic ? (
-                            <Badge variant="default" className="flex items-center gap-1">
+                            <Badge variant="default" className="flex items-center gap-1 text-xs">
                               <Eye className="w-3 h-3" />
                               Публично
                             </Badge>
                           ) : (
-                            <Badge variant="secondary" className="flex items-center gap-1">
+                            <Badge variant="secondary" className="flex items-center gap-1 text-xs">
                               <EyeOff className="w-3 h-3" />
                               Приватно
                             </Badge>
@@ -206,20 +206,22 @@ export function ResultsViewer({ poll, onClose }: ResultsViewerProps) {
                         </div>
                       </div>
                       <div>
-                        <h5 className="text-sm font-medium mb-2">Выбранные варианты:</h5>
-                        <ul className="space-y-1">
+                        <h5 className="text-xs md:text-sm font-medium mb-2 text-muted-foreground">
+                          Выбранные варианты:
+                        </h5>
+                        <div className="space-y-1">
                           {ballot.choices.map((choice) => (
-                            <li key={choice.id} className="text-sm">
+                            <div key={choice.id} className="text-xs md:text-sm bg-muted rounded px-2 py-1 break-words">
                               • {choice.optionText}
-                            </li>
+                            </div>
                           ))}
-                        </ul>
+                        </div>
                       </div>
                     </div>
                   ))}
                 </div>
               ) : (
-                <p className="text-muted-foreground">Бюллетени не найдены</p>
+                <p className="text-muted-foreground text-center py-8">Бюллетени не найдены</p>
               )}
             </CardContent>
           </Card>
@@ -255,17 +257,27 @@ export function ResultsViewer({ poll, onClose }: ResultsViewerProps) {
                   <CardTitle>Результаты по вариантам</CardTitle>
                 </CardHeader>
                 <CardContent>
-                  <div className="space-y-3">
+                  <div className="space-y-4">
                     {publicResults.optionCounts.map((option) => (
-                      <div key={option.optionId} className="flex justify-between items-center">
-                        <span className="flex-1">{option.text}</span>
-                        <div className="flex items-center gap-2">
-                          <span className="text-sm text-muted-foreground">
-                            {option.count} голосов
+                      <div key={option.optionId} className="space-y-2">
+                        <div className="flex justify-between items-start gap-2 flex-wrap">
+                          <span className="font-medium text-sm md:text-base break-words min-w-0 flex-1">
+                            {option.text}
                           </span>
-                          <Badge variant="outline">
-                            {getOptionPercentage(option.count)}%
-                          </Badge>
+                          <div className="flex items-center gap-2 flex-shrink-0">
+                            <span className="text-sm text-muted-foreground whitespace-nowrap">
+                              {option.count} голосов
+                            </span>
+                            <Badge variant="outline" className="text-xs">
+                              {getOptionPercentage(option.count)}%
+                            </Badge>
+                          </div>
+                        </div>
+                        <div className="w-full bg-muted rounded-full h-3 overflow-hidden">
+                          <div 
+                            className="h-full bg-primary rounded-full transition-all duration-300 ease-out"
+                            style={{ width: `${getOptionPercentage(option.count)}%` }}
+                          />
                         </div>
                       </div>
                     ))}
@@ -278,7 +290,54 @@ export function ResultsViewer({ poll, onClose }: ResultsViewerProps) {
                   <CardTitle>Детализация по участникам</CardTitle>
                 </CardHeader>
                 <CardContent>
-                  <div className="overflow-x-auto">
+                  {/* Мобильная версия */}
+                  <div className="md:hidden space-y-4">
+                    {publicResults.ballotDetails.map((ballot) => (
+                      <div key={ballot.id} className="border rounded-lg p-4 space-y-3">
+                        <div className="flex justify-between items-start gap-2">
+                          <div className="min-w-0 flex-1">
+                            <div className="font-medium text-sm break-words">
+                              {ballot.lastName} {ballot.firstName} {ballot.middleName}
+                            </div>
+                            <div className="text-xs text-muted-foreground mt-1">
+                              Телефон: {ballot.phone}
+                            </div>
+                            <div className="text-xs text-muted-foreground">
+                              Место: {ballot.parkingSpace || "***"}
+                            </div>
+                          </div>
+                          <div className="flex-shrink-0">
+                            {ballot.isPublic ? (
+                              <Badge variant="default" className="flex items-center gap-1 text-xs">
+                                <Eye className="w-3 h-3" />
+                                Публично
+                              </Badge>
+                            ) : (
+                              <Badge variant="secondary" className="flex items-center gap-1 text-xs">
+                                <EyeOff className="w-3 h-3" />
+                                Приватно
+                              </Badge>
+                            )}
+                          </div>
+                        </div>
+                        <div>
+                          <div className="text-xs font-medium text-muted-foreground mb-1">
+                            Выбранные варианты:
+                          </div>
+                          <div className="space-y-1">
+                            {ballot.choices.map((choice, index) => (
+                              <div key={index} className="text-xs bg-muted rounded px-2 py-1 break-words">
+                                {choice.optionText}
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+
+                  {/* Десктопная версия */}
+                  <div className="hidden md:block overflow-x-auto">
                     <Table>
                       <TableHeader>
                         <TableRow>
