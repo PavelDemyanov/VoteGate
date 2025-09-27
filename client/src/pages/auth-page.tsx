@@ -11,7 +11,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { insertUserSchema } from "@shared/schema";
 import { z } from "zod";
-import { Loader2, Settings, Vote } from "lucide-react";
+import { Loader2, Settings, Vote, Home } from "lucide-react";
 
 const loginSchema = insertUserSchema.pick({ username: true, password: true });
 type LoginData = z.infer<typeof loginSchema>;
@@ -70,6 +70,19 @@ export default function AuthPage() {
             </div>
             <h1 className="text-2xl font-bold text-foreground">Панель администратора</h1>
             <p className="text-muted-foreground">Войдите для управления голосованиями</p>
+            
+            <div className="pt-2">
+              <Button 
+                variant="outline" 
+                size="sm"
+                onClick={() => navigate("/")}
+                className="gap-2"
+                data-testid="button-home"
+              >
+                <Home className="w-4 h-4" />
+                На главную
+              </Button>
+            </div>
           </div>
 
           <Tabs defaultValue="login" className="space-y-4">
