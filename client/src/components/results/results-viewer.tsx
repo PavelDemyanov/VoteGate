@@ -37,16 +37,16 @@ interface ResultsViewerProps {
 }
 
 export function ResultsViewer({ poll, onClose }: ResultsViewerProps) {
-  const [phone, setPhone] = useState("");
+  const [accessCode, setAccessCode] = useState("");
   const [personalResults, setPersonalResults] = useState<PersonalBallot[] | null>(null);
   const [showResults, setShowResults] = useState(false);
   const { toast } = useToast();
 
-  // Lookup personal results by phone
-  const phoneLookupMutation = useMutation({
-    mutationFn: async (phoneNumber: string) => {
-      const response = await apiRequest("POST", `/api/polls/${poll.id}/results-lookup`, {
-        phone: phoneNumber
+  // Lookup personal results by access code
+  const codeLookupMutation = useMutation({
+    mutationFn: async (code: string) => {
+      const response = await apiRequest("POST", `/api/polls/${poll.id}/code-lookup`, {
+        accessCode: code
       });
       return response.json();
     },
@@ -60,8 +60,8 @@ export function ResultsViewer({ poll, onClose }: ResultsViewerProps) {
     },
     onError: (error: Error) => {
       toast({
-        title: "Номер не найден",
-        description: "Номер телефона не найден среди участников голосования",
+        title: "Код не найден",
+        description: "Код доступа не найден или недействителен",
         variant: "destructive",
       });
     },
@@ -73,17 +73,17 @@ export function ResultsViewer({ poll, onClose }: ResultsViewerProps) {
     enabled: showResults,
   });
 
-  const handlePhoneLookup = () => {
-    if (!phone.trim()) {
+  const handleCodeLookup = () => {
+    if (!accessCode.trim()) {
       toast({
-        title: "Введите номер телефона",
-        description: "Необходимо ввести номер телефона для поиска результатов",
+        title: "Введите код доступа",
+        description: "Необходимо ввести код доступа для поиска результатов",
         variant: "destructive",
       });
       return;
     }
 
-    phoneLookupMutation.mutate(phone);
+    codeLookupMutation.mutate(accessCode);
   };
 
   const formatPhone = (phoneStr: string) => {
@@ -111,29 +111,29 @@ export function ResultsViewer({ poll, onClose }: ResultsViewerProps) {
         <CardContent className="space-y-4">
           <div>
             <label className="text-sm font-medium text-foreground">
-              Номер телефона
+              Код доступа
             </label>
             <Input
-              type="tel"
-              placeholder="+7 (XXX) XXX-XX-XX"
-              value={phone}
-              onChange={(e) => setPhone(e.target.value)}
-              onKeyDown={(e) => e.key === "Enter" && handlePhoneLookup()}
-              data-testid="input-phone-lookup"
+              type="text"
+              placeholder="XXXX-XXXX"
+              value={accessCode}
+              onChange={(e) => setAccessCode(e.target.value.toUpperCase())}
+              onKeyDown={(e) => e.key === "Enter" && handleCodeLookup()}
+              data-testid="input-access-code-lookup"
             />
             <p className="text-xs text-muted-foreground mt-1">
-              Введите номер телефона, который использовался при голосовании
+              Введите код доступа, полученный после голосования
             </p>
           </div>
 
           <div className="flex gap-2">
             <Button 
-              onClick={handlePhoneLookup}
-              disabled={phoneLookupMutation.isPending}
+              onClick={handleCodeLookup}
+              disabled={codeLookupMutation.isPending}
               className="flex-1"
               data-testid="button-lookup-results"
             >
-              {phoneLookupMutation.isPending ? "Поиск..." : "Найти результаты"}
+              {codeLookupMutation.isPending ? "Поиск..." : "Найти результаты"}
             </Button>
             <Button 
               variant="secondary"

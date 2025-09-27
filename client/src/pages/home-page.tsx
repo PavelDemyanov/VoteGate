@@ -10,6 +10,7 @@ export default function HomePage() {
   const [currentStep, setCurrentStep] = useState<"welcome" | "registration" | "voting" | "confirmation">("welcome");
   const [votingData, setVotingData] = useState<Partial<VotingData>>({});
   const [ballotIds, setBallotIds] = useState<string[]>([]);
+  const [accessCode, setAccessCode] = useState<string>("");
 
   const handleStartVoting = () => {
     setCurrentStep("registration");
@@ -20,8 +21,9 @@ export default function HomePage() {
     setCurrentStep("voting");
   };
 
-  const handleVotingComplete = (submittedBallotIds: string[]) => {
+  const handleVotingComplete = (submittedBallotIds: string[], accessCode: string) => {
     setBallotIds(submittedBallotIds);
+    setAccessCode(accessCode);
     setCurrentStep("confirmation");
   };
 
@@ -33,6 +35,7 @@ export default function HomePage() {
     setCurrentStep("welcome");
     setVotingData({});
     setBallotIds([]);
+    setAccessCode("");
   };
 
   if (currentStep === "welcome") {
@@ -107,6 +110,7 @@ export default function HomePage() {
           <ConfirmationScreen 
             votingData={votingData as VotingData}
             ballotIds={ballotIds}
+            accessCode={accessCode}
             onReturnHome={handleReturnHome}
           />
         )}

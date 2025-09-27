@@ -79,9 +79,18 @@ export function registerRoutes(app: Express): Server {
       const validatedData = votingDataSchema.parse(req.body);
       
       const ballotIds: string[] = [];
-      const accessCodes: string[] = [];
+      // Generate single access code for all ballots of this voter  
+      const generateAccessCode = () => {
+        const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+        let result = '';
+        for (let i = 0; i < 8; i++) {
+          result += chars.charAt(Math.floor(Math.random() * chars.length));
+        }
+        return result.substring(0, 4) + '-' + result.substring(4, 8);
+      };
+      const sharedAccessCode = generateAccessCode();
 
-      // Create ballots for each parking space
+      // Validate all parking spaces first before creating any ballots
       for (const parkingSpace of validatedData.parkingSpaces) {
         // Check if parking space is allowed
         const isAllowed = poll.allowedSpaces.includes(parkingSpace) || 
@@ -100,8 +109,12 @@ export function registerRoutes(app: Express): Server {
             message: `Vote already submitted for parking space ${parkingSpace}` 
           });
         }
+      }
 
-        // Create ballot
+      // Create ballots for each parking space (all validations passed)
+      for (const parkingSpace of validatedData.parkingSpaces) {
+
+        // Create ballot with shared access code
         const ballot = await storage.createBallot({
           pollId,
           lastName: validatedData.lastName,
@@ -110,10 +123,9 @@ export function registerRoutes(app: Express): Server {
           phone: validatedData.phone,
           parkingSpace,
           isPublic: validatedData.isPublic,
-        });
+        }, sharedAccessCode);
 
         ballotIds.push(ballot.id);
-        accessCodes.push(ballot.accessCode);
 
         // Create ballot choices
         for (const optionId of validatedData.selectedOptions) {
@@ -124,12 +136,12 @@ export function registerRoutes(app: Express): Server {
         }
       }
 
-      // Return the first access code (same for all ballots from one user)
+      // Return the shared access code for all ballots from this voter
       res.json({ 
         message: "Vote submitted successfully", 
         ballotIds,
         ballotCount: ballotIds.length,
-        accessCode: accessCodes[0] // Same access code for all user's ballots
+        accessCode: sharedAccessCode
       });
     } catch (error) {
       if (error instanceof z.ZodError) {

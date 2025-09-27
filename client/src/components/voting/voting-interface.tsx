@@ -10,7 +10,7 @@ import { ArrowLeft, Check, AlertTriangle, Info } from "lucide-react";
 
 interface VotingInterfaceProps {
   votingData: VotingData;
-  onComplete: (ballotIds: string[]) => void;
+  onComplete: (ballotIds: string[], accessCode: string) => void;
   onBack: () => void;
 }
 
@@ -40,7 +40,7 @@ export function VotingInterface({ votingData, onComplete, onBack }: VotingInterf
         title: "Голос принят!",
         description: `Создано бюллетеней: ${data.ballotCount}`,
       });
-      onComplete(data.ballotIds);
+      onComplete(data.ballotIds, data.accessCode);
     },
     onError: (error: Error) => {
       let title = "Ошибка при голосовании";

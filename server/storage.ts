@@ -211,13 +211,13 @@ export class DatabaseStorage implements IStorage {
     return result.substring(0, 4) + '-' + result.substring(4, 8); // Format: XXXX-XXXX
   }
 
-  async createBallot(insertBallot: InsertBallot): Promise<Ballot> {
-    const accessCode = this.generateAccessCode();
+  async createBallot(insertBallot: InsertBallot, accessCode?: string): Promise<Ballot> {
+    const finalAccessCode = accessCode || this.generateAccessCode();
     const [ballot] = await db
       .insert(ballots)
       .values({
         ...insertBallot,
-        accessCode,
+        accessCode: finalAccessCode,
       })
       .returning();
     return ballot;
