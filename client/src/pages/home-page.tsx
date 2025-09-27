@@ -89,7 +89,10 @@ export default function HomePage() {
       {/* Main Content */}
       <main className="container mx-auto px-4 py-8">
         {currentStep === "registration" && (
-          <RegistrationForm onComplete={handleRegistrationComplete} />
+          <RegistrationForm 
+            onComplete={handleRegistrationComplete} 
+            onBack={handleReturnHome}
+          />
         )}
         
         {currentStep === "voting" && (

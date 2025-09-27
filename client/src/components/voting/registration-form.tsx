@@ -9,13 +9,14 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { Card, CardContent } from "@/components/ui/card";
 import { registrationDataSchema, RegistrationData, VotingData, Poll } from "@shared/schema";
 import { formatPhoneNumber, validatePhoneNumber } from "@/lib/phone-validation";
-import { Plus, Trash2, Info } from "lucide-react";
+import { Plus, Trash2, Info, ArrowLeft, Home } from "lucide-react";
 
 interface RegistrationFormProps {
   onComplete: (data: VotingData) => void;
+  onBack: () => void;
 }
 
-export function RegistrationForm({ onComplete }: RegistrationFormProps) {
+export function RegistrationForm({ onComplete, onBack }: RegistrationFormProps) {
   const [parkingSpaces, setParkingSpaces] = useState<number[]>([]);
   const [newSpace, setNewSpace] = useState("");
   
@@ -274,8 +275,20 @@ export function RegistrationForm({ onComplete }: RegistrationFormProps) {
 
               {/* Form Actions */}
               <div className="flex justify-between items-center pt-6 border-t border-border">
-                <div className="text-sm text-muted-foreground">
-                  <span className="text-destructive">*</span> — обязательные поля
+                <div className="flex items-center gap-4">
+                  <Button 
+                    type="button"
+                    variant="outline"
+                    onClick={onBack}
+                    className="flex items-center gap-2"
+                    data-testid="button-back-home"
+                  >
+                    <Home className="w-4 h-4" />
+                    На главную
+                  </Button>
+                  <div className="text-sm text-muted-foreground">
+                    <span className="text-destructive">*</span> — обязательные поля
+                  </div>
                 </div>
                 <Button 
                   type="submit" 
