@@ -150,17 +150,18 @@ export function ResultsViewer({ poll, onClose }: ResultsViewerProps) {
   }
 
   return (
-    <div className="w-full max-w-4xl mx-auto">
-      <div className="flex items-center justify-between mb-6 pr-4">
-        <h2 className="text-2xl font-bold">Результаты голосования</h2>
+    <div className="w-full max-w-4xl mx-auto px-4 md:px-6">
+      <div className="flex items-center justify-between mb-6">
+        <h2 className="text-xl md:text-2xl font-bold">Результаты голосования</h2>
         <Button 
           variant="outline" 
           onClick={onClose} 
           data-testid="button-close-results"
-          className="ml-4 px-6 py-2 border-2 hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors"
+          className="ml-2 md:ml-4 px-3 md:px-6 py-2 border-2 hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors"
         >
-          <X className="w-4 h-4 mr-2" />
-          Закрыть
+          <X className="w-4 h-4 mr-1 md:mr-2" />
+          <span className="hidden sm:inline">Закрыть</span>
+          <span className="sm:hidden">×</span>
         </Button>
       </div>
 
