@@ -336,12 +336,15 @@ export class DatabaseStorage implements IStorage {
         .innerJoin(pollOptions, eq(ballotChoices.optionId, pollOptions.id))
         .where(eq(ballotChoices.ballotId, ballot.id));
 
-      // Apply masking for private ballots
+      // Apply masking based on privacy settings
       const maskedBallot = {
         id: ballot.id,
-        lastName: ballot.isPublic ? ballot.lastName : "*".repeat(ballot.lastName.length),
+        // Always hide lastName (фамилия) - even for public ballots
+        lastName: "*".repeat(ballot.lastName.length),
+        // Show firstName (имя) only if public, otherwise mask it
         firstName: ballot.isPublic ? ballot.firstName : "*".repeat(ballot.firstName.length),
-        middleName: ballot.middleName && !ballot.isPublic ? "*".repeat(ballot.middleName.length) : ballot.middleName,
+        // Always hide middleName (отчество) - even for public ballots
+        middleName: ballot.middleName ? "*".repeat(ballot.middleName.length) : null,
         phone: "+7***-**-**", // Always mask phone numbers
         parkingSpace: ballot.isPublic ? ballot.parkingSpace : 0, // Hide parking space for private
         isPublic: ballot.isPublic,

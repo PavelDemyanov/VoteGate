@@ -225,7 +225,7 @@ export function VotingInterface({ votingData, onComplete, onBack }: VotingInterf
             </div>
 
             {/* Privacy Settings */}
-            <div className="bg-muted/50 p-4 rounded-md border border-muted">
+            <div className="bg-yellow-50 dark:bg-yellow-950/30 p-4 rounded-md border border-yellow-200 dark:border-yellow-800">
               <label className="flex items-start gap-3 cursor-pointer">
                 <Checkbox 
                   checked={isPublic}
@@ -238,7 +238,7 @@ export function VotingInterface({ votingData, onComplete, onBack }: VotingInterf
                     Отображать мои результаты публично
                   </div>
                   <div className="text-xs text-muted-foreground mt-1">
-                    Разрешает другим участникам голосования видеть ваши ФИО, номер телефона, парковочное место и выбранные варианты. Если отключено - ваши данные будут скрыты звездочками в общих результатах.
+                    Разрешает другим участникам голосования видеть ваше имя (фамилия и отчество будут скрыты), парковочное место и выбранные варианты. Если отключено - ваши данные полностью будут скрыты звездочками в общих результатах.
                   </div>
                 </div>
               </label>
