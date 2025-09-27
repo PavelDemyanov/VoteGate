@@ -45,6 +45,7 @@ export const ballots = pgTable("ballots", {
   phone: text("phone").notNull(),
   parkingSpace: integer("parking_space").notNull(),
   isPublic: boolean("is_public").notNull().default(true),
+  accessCode: varchar("access_code", { length: 12 }).notNull().unique(),
   submittedAt: timestamp("submitted_at", { withTimezone: true }).defaultNow(),
 });
 
@@ -124,6 +125,7 @@ export const insertPollOptionSchema = createInsertSchema(pollOptions).omit({
 export const insertBallotSchema = createInsertSchema(ballots).omit({
   id: true,
   submittedAt: true,
+  accessCode: true, // Will be generated automatically
 }).extend({
   isPublic: z.boolean().default(true),
 });

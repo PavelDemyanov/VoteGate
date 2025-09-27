@@ -62,7 +62,7 @@ export interface IStorage {
   }>;
   
   // Public results methods
-  getBallotsByPhone(pollId: string, phone: string): Promise<Array<Ballot & { choices: Array<BallotChoice & { optionText: string }> }>>;
+  getBallotsByAccessCode(accessCode: string): Promise<Array<Ballot & { choices: Array<BallotChoice & { optionText: string }> }>>;
   getPublicResults(pollId: string): Promise<{
     totalBallots: number;
     optionCounts: Array<{ optionId: string; count: number; text: string }>;
@@ -201,10 +201,24 @@ export class DatabaseStorage implements IStorage {
     return result.map(row => row.parkingSpace);
   }
 
+  // Generate unique access code for ballot
+  private generateAccessCode(): string {
+    const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+    let result = '';
+    for (let i = 0; i < 8; i++) {
+      result += chars.charAt(Math.floor(Math.random() * chars.length));
+    }
+    return result.substring(0, 4) + '-' + result.substring(4, 8); // Format: XXXX-XXXX
+  }
+
   async createBallot(insertBallot: InsertBallot): Promise<Ballot> {
+    const accessCode = this.generateAccessCode();
     const [ballot] = await db
       .insert(ballots)
-      .values(insertBallot)
+      .values({
+        ...insertBallot,
+        accessCode,
+      })
       .returning();
     return ballot;
   }
@@ -249,11 +263,11 @@ export class DatabaseStorage implements IStorage {
     };
   }
 
-  async getBallotsByPhone(pollId: string, phone: string): Promise<Array<Ballot & { choices: Array<BallotChoice & { optionText: string }> }>> {
+  async getBallotsByAccessCode(accessCode: string): Promise<Array<Ballot & { choices: Array<BallotChoice & { optionText: string }> }>> {
     const userBallots = await db
       .select()
       .from(ballots)
-      .where(and(eq(ballots.pollId, pollId), eq(ballots.phone, phone)));
+      .where(eq(ballots.accessCode, accessCode));
 
     const results = [];
     for (const ballot of userBallots) {

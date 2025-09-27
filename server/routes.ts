@@ -6,26 +6,12 @@ import { votingDataSchema, insertPollSchema } from "@shared/schema";
 import { AuditLogger, AUDIT_ACTIONS } from "./audit";
 import { z } from "zod";
 
-// Schema for phone lookup
-const phoneLookupSchema = z.object({
-  phone: z.string()
-    .transform((phone) => {
-      // Normalize the phone number to +7XXXXXXXXXX format
-      const cleaned = phone.replace(/\D/g, '');
-      if (cleaned.startsWith('8') && cleaned.length === 11) {
-        return '+7' + cleaned.slice(1);
-      }
-      if (cleaned.startsWith('7') && cleaned.length === 11) {
-        return '+' + cleaned;
-      }
-      if (cleaned.length === 10) {
-        return '+7' + cleaned;
-      }
-      return phone;
-    })
-    .refine((phone) => /^\+7\d{10}$/.test(phone), {
-      message: "Некорректный номер телефона"
-    }),
+// Schema for access code lookup
+const accessCodeLookupSchema = z.object({
+  accessCode: z.string()
+    .min(1, "Код доступа обязателен")
+    .regex(/^[A-Z0-9]{4}-[A-Z0-9]{4}$/, "Неверный формат кода доступа (ожидается XXXX-XXXX)")
+    .transform((code) => code.toUpperCase()),
 });
 
 export function registerRoutes(app: Express): Server {
@@ -93,6 +79,7 @@ export function registerRoutes(app: Express): Server {
       const validatedData = votingDataSchema.parse(req.body);
       
       const ballotIds: string[] = [];
+      const accessCodes: string[] = [];
 
       // Create ballots for each parking space
       for (const parkingSpace of validatedData.parkingSpaces) {
@@ -126,6 +113,7 @@ export function registerRoutes(app: Express): Server {
         });
 
         ballotIds.push(ballot.id);
+        accessCodes.push(ballot.accessCode);
 
         // Create ballot choices
         for (const optionId of validatedData.selectedOptions) {
@@ -136,10 +124,12 @@ export function registerRoutes(app: Express): Server {
         }
       }
 
+      // Return the first access code (same for all ballots from one user)
       res.json({ 
         message: "Vote submitted successfully", 
         ballotIds,
-        ballotCount: ballotIds.length 
+        ballotCount: ballotIds.length,
+        accessCode: accessCodes[0] // Same access code for all user's ballots
       });
     } catch (error) {
       if (error instanceof z.ZodError) {
@@ -155,7 +145,7 @@ export function registerRoutes(app: Express): Server {
   // Results lookup endpoints
 
   // Check phone and get personal results
-  app.post("/api/polls/:id/results-lookup", async (req, res) => {
+  app.post("/api/polls/:id/code-lookup", async (req, res) => {
     try {
       const pollId = req.params.id;
       const poll = await storage.getPoll(pollId);
@@ -164,22 +154,25 @@ export function registerRoutes(app: Express): Server {
         return res.status(404).json({ message: "Poll not found" });
       }
 
-      // Validate phone number
-      const validatedData = phoneLookupSchema.parse(req.body);
+      // Validate access code
+      const validatedData = accessCodeLookupSchema.parse(req.body);
       
-      // Check if phone has any ballots for this poll
-      const userBallots = await storage.getBallotsByPhone(pollId, validatedData.phone);
+      // Check if access code has any ballots
+      const userBallots = await storage.getBallotsByAccessCode(validatedData.accessCode);
       
-      if (userBallots.length === 0) {
+      // Filter ballots for the specific poll
+      const pollBallots = userBallots.filter(ballot => ballot.pollId === pollId);
+      
+      if (pollBallots.length === 0) {
         return res.status(404).json({ 
-          message: "Номер телефона не найден среди участников голосования" 
+          message: "Код доступа не найден или не относится к данному голосованию" 
         });
       }
 
       // Return personal ballots with choices
       res.json({
         message: "Результаты найдены",
-        ballots: userBallots
+        ballots: pollBallots
       });
     } catch (error) {
       if (error instanceof z.ZodError) {
