@@ -161,7 +161,6 @@ export function ResultsViewer({ poll, onClose }: ResultsViewerProps) {
         >
           <X className="w-4 h-4 mr-1 md:mr-2" />
           <span className="hidden sm:inline">Закрыть</span>
-          <span className="sm:hidden">×</span>
         </Button>
       </div>
 
