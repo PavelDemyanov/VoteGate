@@ -1,7 +1,7 @@
 /**
- * Validates Russian mobile phone numbers
+ * Validates Russian phone numbers
  * Accepts formats: +7XXXXXXXXXX, 8XXXXXXXXXX, 7XXXXXXXXXX
- * Where X is 9 followed by 9 digits
+ * Where X can be any digits
  */
 export function validatePhoneNumber(phone: string): boolean {
   if (!phone) return false;
@@ -9,18 +9,18 @@ export function validatePhoneNumber(phone: string): boolean {
   // Remove all non-digit characters except +
   const cleaned = phone.replace(/[^\d+]/g, '');
   
-  // Check for valid Russian mobile patterns
+  // Check for valid Russian phone patterns with any digits
   const patterns = [
-    /^\+79\d{9}$/,  // +79XXXXXXXXX
-    /^89\d{9}$/,    // 89XXXXXXXXX  
-    /^79\d{9}$/,    // 79XXXXXXXXX
+    /^\+7\d{10}$/,  // +7XXXXXXXXXX
+    /^8\d{10}$/,    // 8XXXXXXXXXX  
+    /^7\d{10}$/,    // 7XXXXXXXXXX
   ];
   
   return patterns.some(pattern => pattern.test(cleaned));
 }
 
 /**
- * Formats phone number with Russian mobile mask: +7 (9XX) XXX-XX-XX
+ * Formats phone number with Russian mask: +7 (XXX) XXX-XX-XX
  */
 export function formatPhoneNumber(input: string): string {
   if (!input) return '';
@@ -33,7 +33,8 @@ export function formatPhoneNumber(input: string): string {
     cleaned = '7' + cleaned.slice(1);
   } else if (cleaned.startsWith('7')) {
     // Keep as is
-  } else if (cleaned.startsWith('9')) {
+  } else if (cleaned.length > 0) {
+    // For any other digits, prepend with 7
     cleaned = '7' + cleaned;
   }
   
@@ -45,7 +46,7 @@ export function formatPhoneNumber(input: string): string {
   // Limit to 11 digits (7 + 10 digits)
   cleaned = cleaned.slice(0, 11);
   
-  // Format as +7 (9XX) XXX-XX-XX
+  // Format as +7 (XXX) XXX-XX-XX
   if (cleaned.length >= 1) {
     let formatted = '+7';
     
@@ -102,7 +103,7 @@ export function normalizePhoneNumber(phone: string): string {
     return '+' + cleaned;
   }
   
-  if (cleaned.startsWith('9') && cleaned.length === 10) {
+  if (cleaned.length === 10) {
     return '+7' + cleaned;
   }
   
@@ -113,18 +114,18 @@ export function normalizePhoneNumber(phone: string): string {
  * Gets placeholder text for phone input
  */
 export function getPhonePlaceholder(): string {
-  return '+7 (9__) ___-__-__';
+  return '+7 (___) ___-__-__';
 }
 
 /**
- * Validates that phone number follows Russian mobile format
+ * Validates that phone number follows Russian format
  * More strict validation for final submission
  */
-export function isValidRussianMobile(phone: string): boolean {
+export function isValidRussianPhone(phone: string): boolean {
   const normalized = normalizePhoneNumber(phone);
   
-  // Must be exactly +7 followed by 10 digits starting with 9
-  const pattern = /^\+79\d{9}$/;
+  // Must be exactly +7 followed by 10 digits
+  const pattern = /^\+7\d{10}$/;
   return pattern.test(normalized);
 }
 
@@ -146,8 +147,8 @@ export function getPhoneValidationError(phone: string): string {
     return 'Номер телефона слишком длинный';
   }
   
-  if (!isValidRussianMobile(phone)) {
-    return 'Введите корректный российский мобильный номер';
+  if (!isValidRussianPhone(phone)) {
+    return 'Введите корректный российский номер телефона';
   }
   
   return '';

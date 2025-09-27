@@ -143,12 +143,12 @@ export const registrationDataSchema = z.object({
       if (cleaned.startsWith('7') && cleaned.length === 11) {
         return '+' + cleaned;
       }
-      if (cleaned.startsWith('9') && cleaned.length === 10) {
+      if (cleaned.length === 10) {
         return '+7' + cleaned;
       }
       return phone;
     })
-    .refine((phone) => /^\+79\d{9}$/.test(phone), {
+    .refine((phone) => /^\+7\d{10}$/.test(phone), {
       message: "Некорректный номер телефона"
     }),
   parkingSpaces: z.array(z.number().min(1)).min(1, "Укажите хотя бы одно машиноместо"),
