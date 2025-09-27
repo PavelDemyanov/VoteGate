@@ -124,6 +124,7 @@ export function PollForm({ pollId, onComplete }: PollFormProps) {
       return response.json();
     },
     onSuccess: () => {
+      console.log("✅ [POLL FORM] Create mutation success!");
       queryClient.invalidateQueries({ queryKey: ["/api/admin/polls"] });
       toast({
         title: "Голосование создано",
@@ -132,6 +133,7 @@ export function PollForm({ pollId, onComplete }: PollFormProps) {
       onComplete();
     },
     onError: (error: Error) => {
+      console.error("❌ [POLL FORM] Create mutation error:", error);
       toast({
         title: "Ошибка при создании",
         description: error.message,
@@ -228,6 +230,12 @@ export function PollForm({ pollId, onComplete }: PollFormProps) {
   };
 
   const onSubmit = (data: PollFormData) => {
+    console.log("🚀 [POLL FORM] onSubmit called with data:", data);
+    console.log("🚀 [POLL FORM] options state:", options);
+    console.log("🚀 [POLL FORM] pollId:", pollId);
+    console.log("🚀 [POLL FORM] form errors:", form.formState.errors);
+    console.log("🚀 [POLL FORM] form isValid:", form.formState.isValid);
+    
     const pollData = {
       ...data,
       startAt: new Date(data.startAt),
@@ -236,13 +244,19 @@ export function PollForm({ pollId, onComplete }: PollFormProps) {
       allowedSpaces: parseSpaces(data.allowedSpacesText || ""),
     };
 
+    console.log("🚀 [POLL FORM] processed pollData:", pollData);
+
     delete (pollData as any).allowedRangesText;
     delete (pollData as any).allowedSpacesText;
     delete (pollData as any).options;
 
+    console.log("🚀 [POLL FORM] final pollData to send:", pollData);
+
     if (pollId) {
+      console.log("🚀 [POLL FORM] calling updatePollMutation");
       updatePollMutation.mutate(pollData);
     } else {
+      console.log("🚀 [POLL FORM] calling createPollMutation");
       createPollMutation.mutate(pollData);
     }
   };
@@ -595,6 +609,14 @@ export function PollForm({ pollId, onComplete }: PollFormProps) {
               data-testid="button-save-poll"
               className="min-h-[44px] touch-manipulation order-1 sm:order-2"
               style={{ touchAction: 'manipulation' }}
+              onClick={() => {
+                console.log("🎯 [POLL FORM] Submit button clicked!");
+                console.log("🎯 [POLL FORM] Button disabled?", createPollMutation.isPending || updatePollMutation.isPending || options.length === 0);
+                console.log("🎯 [POLL FORM] Options length:", options.length);
+                console.log("🎯 [POLL FORM] Create pending:", createPollMutation.isPending);
+                console.log("🎯 [POLL FORM] Update pending:", updatePollMutation.isPending);
+                console.log("🎯 [POLL FORM] Form state:", form.formState);
+              }}
             >
               {createPollMutation.isPending || updatePollMutation.isPending ? 
                 "Сохраняем..." : 
