@@ -246,19 +246,23 @@ export function PollForm({ pollId, onComplete }: PollFormProps) {
     console.log("🚀 [POLL FORM] form errors:", form.formState.errors);
     console.log("🚀 [POLL FORM] form isValid:", form.formState.isValid);
     
+    // Используем варианты из состояния, а не из формы
+    const validOptions = options.filter(option => option.text.trim() !== "");
+    console.log("🚀 [POLL FORM] valid options:", validOptions);
+    
     const pollData = {
       ...data,
       startAt: new Date(data.startAt),
       endAt: new Date(data.endAt),
       allowedRanges: parseRanges(data.allowedRangesText || ""),
       allowedSpaces: parseSpaces(data.allowedSpacesText || ""),
+      options: validOptions, // Используем варианты из state
     };
 
     console.log("🚀 [POLL FORM] processed pollData:", pollData);
 
     delete (pollData as any).allowedRangesText;
     delete (pollData as any).allowedSpacesText;
-    delete (pollData as any).options;
 
     console.log("🚀 [POLL FORM] final pollData to send:", pollData);
 
@@ -622,7 +626,7 @@ export function PollForm({ pollId, onComplete }: PollFormProps) {
             </Button>
             <Button 
               type="submit" 
-              disabled={createPollMutation.isPending || updatePollMutation.isPending || options.length === 0}
+              disabled={createPollMutation.isPending || updatePollMutation.isPending || options.filter(opt => opt.text.trim() !== "").length === 0}
               data-testid="button-save-poll"
               className="min-h-[44px] touch-manipulation order-1 sm:order-2"
               style={{ touchAction: 'manipulation' }}
