@@ -72,9 +72,42 @@ export function RegistrationForm({ onComplete, onBack }: RegistrationFormProps) 
     form.setValue("parkingSpaces", updatedSpaces);
   };
 
-  const handlePhoneChange = (value: string) => {
+  const handlePhoneChange = (value: string, prevValue: string = "") => {
+    // If the new value is shorter than the previous, user is deleting
+    if (value.length < prevValue.length) {
+      // Remove all non-digit characters to get clean number
+      const cleanValue = value.replace(/\D/g, '');
+      const prevCleanValue = prevValue.replace(/\D/g, '');
+      
+      // If we have very few digits, clear the field completely
+      if (cleanValue.length <= 1) {
+        return '';
+      }
+      
+      // Special case: if we're deleting from area code (like going from "7912" to "791")
+      // and the previous value was formatted, allow progressive clearing
+      if (cleanValue.length <= 3) {
+        return cleanValue.length === 1 ? '' : `+7`;
+      }
+      
+      // If user deleted a digit but we still have 4+ digits, apply formatting normally
+      // But check if this is a delete operation that should continue clearing
+      if (cleanValue.length >= 4) {
+        // If the user is deleting and we have exactly 4 digits (7 + 3 area code)
+        // and the previous had more digits, allow normal formatting
+        // But if previous also had 4 digits, they're trying to delete area code
+        if (cleanValue.length === 4 && prevCleanValue.length === 4) {
+          // User is trying to delete from area code, reduce to just country code
+          return '+7';
+        }
+        
+        const formatted = formatPhoneNumber(cleanValue);
+        return formatted;
+      }
+    }
+    
+    // Normal input - format as usual
     const formatted = formatPhoneNumber(value);
-    form.setValue("phone", formatted);
     return formatted;
   };
 
@@ -185,16 +218,16 @@ export function RegistrationForm({ onComplete, onBack }: RegistrationFormProps) 
                       <FormControl>
                         <Input 
                           className="max-w-xs font-mono"
-                          placeholder="+7 (9__) ___-__-__"
+                          placeholder="+7 (___) ___-__-__"
                           {...field}
                           onChange={(e) => {
-                            const formatted = handlePhoneChange(e.target.value);
+                            const formatted = handlePhoneChange(e.target.value, field.value || "");
                             field.onChange(formatted);
                           }}
                           data-testid="input-phone"
                         />
                       </FormControl>
-                      <p className="text-sm text-muted-foreground">Только российские мобильные номера</p>
+                      <p className="text-sm text-muted-foreground">Российские номера телефонов</p>
                       <FormMessage />
                     </FormItem>
                   )}
