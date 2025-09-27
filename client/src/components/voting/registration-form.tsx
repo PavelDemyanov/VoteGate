@@ -88,16 +88,16 @@ export function RegistrationForm({ onComplete, onBack }: RegistrationFormProps) 
   };
 
   return (
-    <div className="max-w-3xl mx-auto">
-      <Card>
-        <CardContent className="p-8">
+    <div className="w-full max-w-3xl mx-auto px-2 sm:px-4">
+      <Card className="w-full overflow-hidden">
+        <CardContent className="p-3 sm:p-8 w-full">
           <div className="mb-8">
             <h2 className="text-2xl font-bold text-foreground mb-2">Регистрация для голосования</h2>
             <p className="text-muted-foreground">Заполните данные для участия в голосовании</p>
           </div>
           
           <Form {...form}>
-            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6 w-full overflow-hidden">
               {/* Personal Information */}
               <div className="space-y-4">
                 <h3 className="text-lg font-semibold text-foreground border-b border-border pb-2">
@@ -274,33 +274,66 @@ export function RegistrationForm({ onComplete, onBack }: RegistrationFormProps) 
               </div>
 
               {/* Form Actions */}
-              <div className="flex justify-between items-center pt-6 border-t border-border">
-                <div className="flex items-center gap-4">
-                  <Button 
-                    type="button"
-                    variant="outline"
-                    onClick={onBack}
-                    className="flex items-center gap-2"
-                    data-testid="button-back-home"
-                  >
-                    <Home className="w-4 h-4" />
-                    На главную
-                  </Button>
-                  <div className="text-sm text-muted-foreground">
+              <div className="pt-6 border-t border-border space-y-4">
+                {/* Мобильная версия: кнопки вертикально */}
+                <div className="sm:hidden space-y-3">
+                  <div className="text-sm text-muted-foreground text-center">
                     <span className="text-destructive">*</span> — обязательные поля
                   </div>
+                  <div className="space-y-2">
+                    <Button 
+                      type="submit" 
+                      className="w-full justify-center gap-2"
+                      disabled={parkingSpaces.length === 0}
+                      data-testid="button-continue"
+                    >
+                      Продолжить
+                      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+                      </svg>
+                    </Button>
+                    <Button 
+                      type="button"
+                      variant="outline"
+                      onClick={onBack}
+                      className="w-full justify-center gap-2"
+                      data-testid="button-back-home"
+                    >
+                      <Home className="w-4 h-4" />
+                      На главную
+                    </Button>
+                  </div>
                 </div>
-                <Button 
-                  type="submit" 
-                  className="flex items-center gap-2"
-                  disabled={parkingSpaces.length === 0}
-                  data-testid="button-continue"
-                >
-                  Продолжить
-                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
-                  </svg>
-                </Button>
+
+                {/* Десктопная версия: кнопки горизонтально */}
+                <div className="hidden sm:flex justify-between items-center">
+                  <div className="flex items-center gap-4">
+                    <Button 
+                      type="button"
+                      variant="outline"
+                      onClick={onBack}
+                      className="flex items-center gap-2"
+                      data-testid="button-back-home"
+                    >
+                      <Home className="w-4 h-4" />
+                      На главную
+                    </Button>
+                    <div className="text-sm text-muted-foreground">
+                      <span className="text-destructive">*</span> — обязательные поля
+                    </div>
+                  </div>
+                  <Button 
+                    type="submit" 
+                    className="flex items-center gap-2"
+                    disabled={parkingSpaces.length === 0}
+                    data-testid="button-continue"
+                  >
+                    Продолжить
+                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+                    </svg>
+                  </Button>
+                </div>
               </div>
             </form>
           </Form>
