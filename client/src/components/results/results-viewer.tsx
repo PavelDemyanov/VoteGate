@@ -282,22 +282,22 @@ export function ResultsViewer({ poll, onClose }: ResultsViewerProps) {
                     <Table>
                       <TableHeader>
                         <TableRow>
-                          <TableHead>ФИО</TableHead>
-                          <TableHead>Телефон</TableHead>
-                          <TableHead>Место</TableHead>
-                          <TableHead>Выбранные варианты</TableHead>
-                          <TableHead>Статус</TableHead>
+                          <TableHead className="text-right">ФИО</TableHead>
+                          <TableHead className="text-right">Телефон</TableHead>
+                          <TableHead className="text-right">Место</TableHead>
+                          <TableHead className="text-right">Выбранные варианты</TableHead>
+                          <TableHead className="text-right">Статус</TableHead>
                         </TableRow>
                       </TableHeader>
                       <TableBody>
                         {publicResults.ballotDetails.map((ballot) => (
                           <TableRow key={ballot.id}>
-                            <TableCell>
+                            <TableCell className="text-right">
                               {ballot.lastName} {ballot.firstName} {ballot.middleName}
                             </TableCell>
-                            <TableCell>{ballot.phone}</TableCell>
-                            <TableCell>{ballot.parkingSpace || "***"}</TableCell>
-                            <TableCell>
+                            <TableCell className="text-right">{ballot.phone}</TableCell>
+                            <TableCell className="text-right">{ballot.parkingSpace || "***"}</TableCell>
+                            <TableCell className="text-right">
                               <div className="space-y-1">
                                 {ballot.choices.map((choice, index) => (
                                   <div key={index} className="text-xs">
@@ -306,7 +306,7 @@ export function ResultsViewer({ poll, onClose }: ResultsViewerProps) {
                                 ))}
                               </div>
                             </TableCell>
-                            <TableCell>
+                            <TableCell className="text-right">
                               {ballot.isPublic ? (
                                 <Badge variant="default" className="flex items-center gap-1">
                                   <Eye className="w-3 h-3" />
