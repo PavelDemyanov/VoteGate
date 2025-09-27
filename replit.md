@@ -37,6 +37,7 @@ The system uses a relational database structure with the following core entities
 - **Role-Based Access**: Admin and user roles with protected routes
 - **Password Security**: Cryptographically secure password hashing using Node.js crypto module
 - **CSRF Protection**: Session-based authentication provides natural CSRF protection
+- **Admin Access**: Default admin credentials are username: `admin` and password: `admin123`
 
 ## API Design
 - **RESTful Architecture**: Clear separation between public voting endpoints and admin management endpoints
