@@ -224,30 +224,41 @@ export function VotingInterface({ votingData, onComplete, onBack }: VotingInterf
           </div>
 
           {/* Form Actions */}
-          <div className="flex justify-between items-center pt-6 border-t border-border">
-            <Button 
-              variant="secondary"
-              onClick={onBack}
-              className="flex items-center gap-2"
-              data-testid="button-back"
-            >
-              <ArrowLeft className="w-4 h-4" />
-              Назад
-            </Button>
-            
-            <div className="flex items-center gap-4">
+          <div className="pt-6 border-t border-border space-y-4">
+            {/* Счетчик выбранных вариантов - отдельно для мобильных */}
+            <div className="md:hidden text-center">
               <div className="text-sm text-muted-foreground">
-                Выбрано вариантов: <span className="font-semibold text-foreground" data-testid="text-selected-count">{selectedOptions.length}</span>
+                Выбрано вариантов: <span className="font-semibold text-foreground" data-testid="text-selected-count-mobile">{selectedOptions.length}</span>
               </div>
+            </div>
+            
+            {/* Кнопки */}
+            <div className="flex justify-between items-center">
               <Button 
-                onClick={handleSubmit}
-                disabled={selectedOptions.length === 0 || submitVoteMutation.isPending}
+                variant="secondary"
+                onClick={onBack}
                 className="flex items-center gap-2"
-                data-testid="button-submit-vote"
+                data-testid="button-back"
               >
-                {submitVoteMutation.isPending ? "Отправляем..." : "Отправить голос"}
-                <Check className="w-4 h-4" />
+                <ArrowLeft className="w-4 h-4" />
+                Назад
               </Button>
+              
+              <div className="flex items-center gap-4">
+                {/* Счетчик для десктопа */}
+                <div className="hidden md:block text-sm text-muted-foreground">
+                  Выбрано вариантов: <span className="font-semibold text-foreground" data-testid="text-selected-count">{selectedOptions.length}</span>
+                </div>
+                <Button 
+                  onClick={handleSubmit}
+                  disabled={selectedOptions.length === 0 || submitVoteMutation.isPending}
+                  className="flex items-center gap-2"
+                  data-testid="button-submit-vote"
+                >
+                  {submitVoteMutation.isPending ? "Отправляем..." : "Отправить голос"}
+                  <Check className="w-4 h-4" />
+                </Button>
+              </div>
             </div>
           </div>
         </CardContent>
