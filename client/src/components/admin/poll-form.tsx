@@ -298,11 +298,18 @@ export function PollForm({ pollId, onComplete }: PollFormProps) {
                 name="title"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Название голосования *</FormLabel>
+                    <FormLabel className={form.formState.errors.title ? "text-destructive" : ""}>
+                      Название голосования *
+                    </FormLabel>
                     <FormControl>
-                      <Input placeholder="Введите название" {...field} data-testid="input-poll-title" />
+                      <Input 
+                        placeholder="Введите название" 
+                        {...field} 
+                        data-testid="input-poll-title"
+                        className={form.formState.errors.title ? "border-destructive focus:ring-destructive" : ""}
+                      />
                     </FormControl>
-                    <FormMessage />
+                    <FormMessage className="text-destructive" />
                   </FormItem>
                 )}
               />
@@ -626,6 +633,30 @@ export function PollForm({ pollId, onComplete }: PollFormProps) {
                 console.log("🎯 [POLL FORM] Create pending:", createPollMutation.isPending);
                 console.log("🎯 [POLL FORM] Update pending:", updatePollMutation.isPending);
                 console.log("🎯 [POLL FORM] Form state:", form.formState);
+                console.log("🎯 [POLL FORM] Form errors:", form.formState.errors);
+                console.log("🎯 [POLL FORM] Form values:", form.getValues());
+                
+                // Проверяем валидацию и прокручиваем к первой ошибке
+                form.trigger().then((isValid) => {
+                  console.log("🎯 [POLL FORM] Form is valid?", isValid);
+                  if (!isValid) {
+                    const firstError = Object.keys(form.formState.errors)[0];
+                    console.log("🎯 [POLL FORM] First error field:", firstError);
+                    
+                    // Прокручиваем к первому полю с ошибкой
+                    const errorElement = document.querySelector(`[name="${firstError}"]`) as HTMLElement;
+                    if (errorElement) {
+                      errorElement.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                      errorElement.focus();
+                    }
+                    
+                    toast({
+                      title: "Заполните обязательные поля",
+                      description: "Проверьте все поля формы, особенно название голосования",
+                      variant: "destructive",
+                    });
+                  }
+                });
               }}
             >
               {createPollMutation.isPending || updatePollMutation.isPending ? 
