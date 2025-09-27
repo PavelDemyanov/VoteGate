@@ -88,8 +88,8 @@ export function RegistrationForm({ onComplete, onBack }: RegistrationFormProps) 
   };
 
   return (
-    <div className="w-full max-w-3xl mx-auto px-2 sm:px-4">
-      <Card className="w-full overflow-hidden">
+    <div className="w-full max-w-3xl mx-auto px-2 sm:px-4 overflow-x-hidden">
+      <Card className="w-full">
         <CardContent className="p-3 sm:p-8 w-full">
           <div className="mb-8">
             <h2 className="text-2xl font-bold text-foreground mb-2">Регистрация для голосования</h2>
@@ -97,7 +97,7 @@ export function RegistrationForm({ onComplete, onBack }: RegistrationFormProps) 
           </div>
           
           <Form {...form}>
-            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6 w-full overflow-hidden">
+            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6 w-full">
               {/* Personal Information */}
               <div className="space-y-4">
                 <h3 className="text-lg font-semibold text-foreground border-b border-border pb-2">
