@@ -240,10 +240,18 @@ export class DatabaseStorage implements IStorage {
 
   async getPollResults(pollId: string): Promise<{
     totalBallots: number;
+    totalOwners: number;
     optionCounts: Array<{ optionId: string; count: number; text: string }>;
   }> {
     const pollBallots = await this.getBallots(pollId);
     const totalBallots = pollBallots.length;
+    
+    // Count unique owners by phone numbers
+    const uniquePhones = await db
+      .selectDistinct({ phone: ballots.phone })
+      .from(ballots)
+      .where(eq(ballots.pollId, pollId));
+    const totalOwners = uniquePhones.length;
 
     const optionCounts = await db
       .select({
@@ -259,6 +267,7 @@ export class DatabaseStorage implements IStorage {
 
     return {
       totalBallots,
+      totalOwners,
       optionCounts,
     };
   }
@@ -293,6 +302,7 @@ export class DatabaseStorage implements IStorage {
 
   async getPublicResults(pollId: string): Promise<{
     totalBallots: number;
+    totalOwners: number;
     optionCounts: Array<{ optionId: string; count: number; text: string }>;
     ballotDetails: Array<{
       id: string;

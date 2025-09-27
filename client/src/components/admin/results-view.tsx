@@ -20,6 +20,7 @@ interface BallotWithChoices extends Ballot {
 
 interface PollResults {
   totalBallots: number;
+  totalOwners: number;
   optionCounts: Array<{ optionId: string; count: number; text: string }>;
   ballots: BallotWithChoices[];
 }
@@ -173,6 +174,12 @@ export function ResultsView() {
                       <span className="text-muted-foreground">Всего бюллетеней:</span>
                       <span className="text-2xl font-bold text-foreground" data-testid="text-total-ballots">
                         {results.totalBallots}
+                      </span>
+                    </div>
+                    <div className="flex justify-between items-center">
+                      <span className="text-muted-foreground">Собственников:</span>
+                      <span className="text-xl font-semibold text-foreground" data-testid="text-total-owners">
+                        {results.totalOwners}
                       </span>
                     </div>
                     <div className="flex justify-between items-center">
