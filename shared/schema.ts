@@ -45,7 +45,7 @@ export const ballots = pgTable("ballots", {
   phone: text("phone").notNull(),
   parkingSpace: integer("parking_space").notNull(),
   isPublic: boolean("is_public").notNull().default(true),
-  accessCode: varchar("access_code", { length: 12 }).notNull().unique(),
+  accessCode: varchar("access_code", { length: 12 }).notNull(),
   submittedAt: timestamp("submitted_at", { withTimezone: true }).defaultNow(),
 });
 

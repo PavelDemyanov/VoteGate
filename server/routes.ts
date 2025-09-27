@@ -113,7 +113,6 @@ export function registerRoutes(app: Express): Server {
 
       // Create ballots for each parking space (all validations passed)
       for (const parkingSpace of validatedData.parkingSpaces) {
-
         // Create ballot with shared access code
         const ballot = await storage.createBallot({
           pollId,
