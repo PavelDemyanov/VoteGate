@@ -37,7 +37,7 @@ const pollFormSchema = z.object({
     description: z.string().optional(),
     isNullifying: z.boolean().default(false),
     order: z.number(),
-  })).min(1, "Должен быть хотя бы один вариант"),
+  })).default([]), // Убираем валидацию min(1) - используем state
   allowedRangesText: z.string().optional(),
   allowedSpacesText: z.string().optional(),
 });
@@ -509,7 +509,7 @@ export function PollForm({ pollId, onComplete }: PollFormProps) {
           </Card>
 
           {/* Options */}
-          <Card>
+          <Card data-testid="options-section">
             <CardHeader>
               <CardTitle className="flex items-center justify-between">
                 Варианты голосования
@@ -640,23 +640,57 @@ export function PollForm({ pollId, onComplete }: PollFormProps) {
                 console.log("🎯 [POLL FORM] Form errors:", form.formState.errors);
                 console.log("🎯 [POLL FORM] Form values:", form.getValues());
                 
-                // Проверяем валидацию и прокручиваем к первой ошибке
+                // Проверяем валидацию формы и количество вариантов
+                const validOptions = options.filter(opt => opt.text.trim() !== "");
+                console.log("🎯 [POLL FORM] Valid options count:", validOptions.length);
+                
                 form.trigger().then((isValid) => {
                   console.log("🎯 [POLL FORM] Form is valid?", isValid);
-                  if (!isValid) {
-                    const firstError = Object.keys(form.formState.errors)[0];
-                    console.log("🎯 [POLL FORM] First error field:", firstError);
+                  
+                  // Проверяем варианты отдельно от формы
+                  const hasValidOptions = validOptions.length > 0;
+                  console.log("🎯 [POLL FORM] Has valid options?", hasValidOptions);
+                  
+                  if (!isValid || !hasValidOptions) {
+                    let firstError = "";
+                    let errorMessage = "";
                     
-                    // Прокручиваем к первому полю с ошибкой
-                    const errorElement = document.querySelector(`[name="${firstError}"]`) as HTMLElement;
-                    if (errorElement) {
-                      errorElement.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                      errorElement.focus();
+                    if (!hasValidOptions) {
+                      firstError = "options";
+                      errorMessage = "Добавьте хотя бы один вариант голосования";
+                      // Прокручиваем к секции с вариантами
+                      const optionsSection = document.querySelector('[data-testid="options-section"]') as HTMLElement;
+                      if (optionsSection) {
+                        optionsSection.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                      }
+                    } else {
+                      firstError = Object.keys(form.formState.errors)[0];
+                      console.log("🎯 [POLL FORM] First error field:", firstError);
+                      
+                      // Прокручиваем к первому полю с ошибкой
+                      const errorElement = document.querySelector(`[name="${firstError}"]`) as HTMLElement;
+                      if (errorElement) {
+                        errorElement.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                        errorElement.focus();
+                      }
+                      
+                      // Более конкретные сообщения об ошибках
+                      const errorMessages = {
+                        title: "Заполните название голосования",
+                        description: "Заполните описание", 
+                        welcomeText: "Заполните приветственный текст",
+                        startAt: "Выберите дату и время начала",
+                        endAt: "Выберите дату и время окончания",
+                        allowedRangesText: "Укажите диапазоны парковочных мест",
+                        allowedSpacesText: "Укажите номера парковочных мест",
+                      };
+                      
+                      errorMessage = errorMessages[firstError as keyof typeof errorMessages] || `Проблема с полем: ${firstError}`;
                     }
                     
                     toast({
                       title: "Заполните обязательные поля",
-                      description: "Проверьте все поля формы, особенно название голосования",
+                      description: errorMessage,
                       variant: "destructive",
                     });
                   }
