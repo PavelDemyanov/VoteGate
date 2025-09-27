@@ -55,6 +55,13 @@ export function PollForm({ pollId, onComplete }: PollFormProps) {
   
   const { toast } = useToast();
 
+  // Debug logging for component mount and state changes
+  useEffect(() => {
+    console.log("🔧 [POLL FORM] Component mounted/updated");
+    console.log("🔧 [POLL FORM] pollId:", pollId);
+    console.log("🔧 [POLL FORM] options:", options);
+  }, [pollId, options]);
+
   const { data: poll, isLoading } = useQuery<Poll & { options: PollOption[] }>({
     queryKey: ["/api/polls", pollId, "details"],
     enabled: !!pollId,
@@ -165,13 +172,16 @@ export function PollForm({ pollId, onComplete }: PollFormProps) {
   });
 
   const addOption = () => {
+    console.log("📝 [POLL FORM] Adding new option");
     const newOption = {
       text: "",
       description: "",
       isNullifying: false,
       order: options.length,
     };
+    console.log("📝 [POLL FORM] New option:", newOption);
     setOptions([...options, newOption]);
+    console.log("📝 [POLL FORM] Updated options:", [...options, newOption]);
   };
 
   const removeOption = (index: number) => {
