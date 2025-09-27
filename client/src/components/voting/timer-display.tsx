@@ -51,10 +51,17 @@ export function TimerDisplay() {
 
   return (
     <div className="bg-destructive/10 px-4 py-2 rounded-md border border-destructive/20">
-      <p className="text-sm text-destructive font-medium flex items-center gap-2">
-        <Clock className="w-4 h-4" />
-        До окончания: <span data-testid="timer-display">{timeLeft}</span>
-      </p>
+      <div className="flex items-start gap-2">
+        <Clock className="w-4 h-4 flex-shrink-0 mt-0.5" />
+        <div className="flex flex-col">
+          <div className="text-sm text-destructive font-medium">
+            До окончания:
+          </div>
+          <div className="text-sm text-destructive font-mono" data-testid="timer-display">
+            {timeLeft}
+          </div>
+        </div>
+      </div>
     </div>
   );
 }

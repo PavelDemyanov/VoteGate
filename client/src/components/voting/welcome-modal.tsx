@@ -69,9 +69,12 @@ export function WelcomeModal({ onStartVoting }: WelcomeModalProps) {
                 ) : activePoll ? (
                   <>
                     <p>{activePoll.welcomeText || activePoll.description}</p>
-                    <p>
-                      Период голосования: с {new Date(activePoll.startAt).toLocaleDateString('ru-RU')} по {new Date(activePoll.endAt).toLocaleDateString('ru-RU')}
-                    </p>
+                    <div>
+                      <p className="font-medium">Период голосования:</p>
+                      <p className="text-sm mt-1">
+                        с {new Date(activePoll.startAt).toLocaleDateString('ru-RU')} по {new Date(activePoll.endAt).toLocaleDateString('ru-RU')}
+                      </p>
+                    </div>
                   </>
                 ) : (
                   <p>В настоящее время нет активных голосований.</p>

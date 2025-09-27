@@ -181,16 +181,16 @@ export function ResultsView() {
                         {pollDetails?.options.length || 0}
                       </span>
                     </div>
-                    <div className="flex justify-between items-center">
+                    <div className="space-y-1">
                       <span className="text-muted-foreground">Период голосования:</span>
-                      <span className="text-sm text-foreground">
+                      <div className="text-sm text-foreground">
                         {pollDetails && (
                           <>
-                            {new Date(pollDetails.startAt).toLocaleDateString('ru-RU')} - {' '}
-                            {new Date(pollDetails.endAt).toLocaleDateString('ru-RU')}
+                            <div>с {new Date(pollDetails.startAt).toLocaleDateString('ru-RU')}</div>
+                            <div>по {new Date(pollDetails.endAt).toLocaleDateString('ru-RU')}</div>
                           </>
                         )}
-                      </span>
+                      </div>
                     </div>
                   </CardContent>
                 </Card>
