@@ -5,7 +5,11 @@ import { formatDistanceToNow, isPast } from "date-fns";
 import { ru } from "date-fns/locale";
 import type { Poll } from "@shared/schema";
 
-export function TimerDisplay() {
+interface TimerDisplayProps {
+  pollId?: string; // Если не указан, используем первый активный
+}
+
+export function TimerDisplay({ pollId }: TimerDisplayProps = {}) {
   const [timeLeft, setTimeLeft] = useState<string>("");
   
   const { data: activePolls = [] } = useQuery<Poll[]>({
@@ -13,11 +17,23 @@ export function TimerDisplay() {
     refetchInterval: 30000, // Update every 30 seconds
   });
 
-  const activePoll = activePolls[0];
+  // Находим указанный опрос или используем первый активный
+  const activePoll = pollId 
+    ? activePolls.find(poll => poll.id === pollId) 
+    : activePolls[0];
 
   useEffect(() => {
     if (!activePoll) {
-      setTimeLeft("Нет активных голосований");
+      if (pollId && activePolls.length > 0) {
+        // Указанный pollId не найден среди активных
+        setTimeLeft("Опрос не найден");
+      } else if (!pollId && activePolls.length > 0) {
+        // pollId не указан, но есть активные опросы
+        setTimeLeft("Выберите голосование");
+      } else {
+        // Нет активных опросов
+        setTimeLeft("Нет активных голосований");
+      }
       return;
     }
 

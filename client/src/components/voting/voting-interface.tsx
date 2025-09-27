@@ -9,30 +9,25 @@ import { useToast } from "@/hooks/use-toast";
 import { ArrowLeft, Check, AlertTriangle, Info } from "lucide-react";
 
 interface VotingInterfaceProps {
+  pollId: string;
   votingData: VotingData;
   onComplete: (ballotIds: string[], accessCode: string) => void;
   onBack: () => void;
 }
 
-export function VotingInterface({ votingData, onComplete, onBack }: VotingInterfaceProps) {
+export function VotingInterface({ pollId, votingData, onComplete, onBack }: VotingInterfaceProps) {
   const [selectedOptions, setSelectedOptions] = useState<string[]>([]);
   const [isPublic, setIsPublic] = useState<boolean>(true); // Checkbox for public results
   const { toast } = useToast();
 
-  const { data: activePolls = [] } = useQuery<Poll[]>({
-    queryKey: ["/api/polls/active"],
-  });
-
-  const activePoll = activePolls[0];
-
   const { data: pollDetails } = useQuery<Poll & { options: PollOption[] }>({
-    queryKey: ["/api/polls", activePoll?.id, "details"],
-    enabled: !!activePoll?.id,
+    queryKey: ["/api/polls", pollId, "details"],
+    enabled: !!pollId,
   });
 
   const submitVoteMutation = useMutation({
     mutationFn: async (voteData: VotingData) => {
-      const response = await apiRequest("POST", `/api/polls/${activePoll.id}/vote`, voteData);
+      const response = await apiRequest("POST", `/api/polls/${pollId}/vote`, voteData);
       return response.json();
     },
     onSuccess: (data) => {

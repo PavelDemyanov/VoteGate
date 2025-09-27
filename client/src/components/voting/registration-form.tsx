@@ -12,28 +12,25 @@ import { formatPhoneNumber, validatePhoneNumber } from "@/lib/phone-validation";
 import { Plus, Trash2, Info, ArrowLeft, Home } from "lucide-react";
 
 interface RegistrationFormProps {
+  pollId: string;
   onComplete: (data: VotingData) => void;
   onBack: () => void;
 }
 
-export function RegistrationForm({ onComplete, onBack }: RegistrationFormProps) {
+export function RegistrationForm({ pollId, onComplete, onBack }: RegistrationFormProps) {
   const [parkingSpaces, setParkingSpaces] = useState<number[]>([]);
   const [newSpace, setNewSpace] = useState("");
   
-  // Get active poll to fetch available spaces
-  const { data: activePolls = [] } = useQuery<Poll[]>({
-    queryKey: ["/api/polls/active"],
-  });
-  
-  const activePoll = activePolls[0];
-  
-  // Get available parking spaces for the active poll
+  // Get available parking spaces for the selected poll
   const { data: availableSpacesData } = useQuery<{ availableSpaces: number[] }>({
-    queryKey: ["/api/polls", activePoll?.id, "available-spaces"],
-    enabled: !!activePoll?.id,
+    queryKey: ["/api/polls", pollId, "available-spaces"],
+    enabled: !!pollId,
   });
   
   const availableSpaces = availableSpacesData?.availableSpaces || [];
+
+  // Create storage key based on pollId
+  const storageKey = `registrationForm_${pollId}`;
 
   const form = useForm<RegistrationData>({
     resolver: zodResolver(registrationDataSchema),
@@ -45,6 +42,60 @@ export function RegistrationForm({ onComplete, onBack }: RegistrationFormProps) 
       parkingSpaces: [],
     },
   });
+
+  // Restore form data from localStorage on component mount or reset when pollId changes
+  useEffect(() => {
+    try {
+      const savedData = localStorage.getItem(storageKey);
+      if (savedData) {
+        const parsedData = JSON.parse(savedData);
+        // Restore form values
+        form.reset(parsedData);
+        // Restore parking spaces state
+        if (parsedData.parkingSpaces) {
+          setParkingSpaces(parsedData.parkingSpaces);
+        }
+      } else {
+        // No saved data for this poll - reset form and parking spaces
+        form.reset({
+          lastName: "",
+          firstName: "",
+          middleName: "",
+          phone: "",
+          parkingSpaces: [],
+        });
+        setParkingSpaces([]);
+      }
+    } catch (error) {
+      console.warn('Failed to restore form data from localStorage:', error);
+      // Reset on error as well
+      form.reset({
+        lastName: "",
+        firstName: "",
+        middleName: "",
+        phone: "",
+        parkingSpaces: [],
+      });
+      setParkingSpaces([]);
+    }
+  }, [pollId, storageKey, form]);
+
+  // Save form data to localStorage whenever form values change
+  useEffect(() => {
+    const subscription = form.watch((value) => {
+      try {
+        // Include parking spaces in the saved data
+        const dataToSave = {
+          ...value,
+          parkingSpaces: parkingSpaces
+        };
+        localStorage.setItem(storageKey, JSON.stringify(dataToSave));
+      } catch (error) {
+        console.warn('Failed to save form data to localStorage:', error);
+      }
+    });
+    return () => subscription.unsubscribe();
+  }, [form, parkingSpaces, storageKey]);
 
   const addParkingSpace = () => {
     const spaceNumber = parseInt(newSpace);
@@ -160,11 +211,20 @@ export function RegistrationForm({ onComplete, onBack }: RegistrationFormProps) 
   };
 
   const onSubmit = (data: RegistrationData) => {
-    // Convert registration data to voting data by adding empty selectedOptions
+    // Convert registration data to voting data by adding empty selectedOptions and default isPublic
     const votingData: VotingData = {
       ...data,
       selectedOptions: [],
+      isPublic: true, // По умолчанию результаты публичны
     };
+    
+    // Clear saved form data on successful submission
+    try {
+      localStorage.removeItem(storageKey);
+    } catch (error) {
+      console.warn('Failed to clear form data from localStorage:', error);
+    }
+    
     onComplete(votingData);
   };
 
