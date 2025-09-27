@@ -234,38 +234,127 @@ export function ResultsView() {
           <TabsContent value="ballots">
             <Card>
               <CardHeader>
-                <div className="flex items-center justify-between">
+                <div className="space-y-4">
                   <CardTitle>Детальный список бюллетеней</CardTitle>
-                  <div className="flex items-center gap-3">
+                  
+                  {/* Мобильные фильтры */}
+                  <div className="md:hidden space-y-3">
                     <div className="relative">
                       <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                       <Input
                         placeholder="Поиск по ФИО..."
                         value={searchTerm}
                         onChange={(e) => setSearchTerm(e.target.value)}
-                        className="pl-10 w-64"
+                        className="pl-10"
                         data-testid="input-search-ballots"
                       />
                     </div>
-                    <Input
-                      placeholder="Телефон"
-                      value={phoneFilter}
-                      onChange={(e) => setPhoneFilter(e.target.value)}
-                      className="w-32"
-                      data-testid="input-filter-phone"
-                    />
-                    <Input
-                      placeholder="№ места"
-                      value={parkingSpaceFilter}
-                      onChange={(e) => setParkingSpaceFilter(e.target.value)}
-                      className="w-24"
-                      data-testid="input-filter-parking-space"
-                    />
+                    <div className="grid grid-cols-2 gap-3">
+                      <Input
+                        placeholder="Телефон"
+                        value={phoneFilter}
+                        onChange={(e) => setPhoneFilter(e.target.value)}
+                        data-testid="input-filter-phone"
+                      />
+                      <Input
+                        placeholder="№ места"
+                        value={parkingSpaceFilter}
+                        onChange={(e) => setParkingSpaceFilter(e.target.value)}
+                        data-testid="input-filter-parking-space"
+                      />
+                    </div>
+                  </div>
+
+                  {/* Десктопные фильтры */}
+                  <div className="hidden md:flex items-center justify-between">
+                    <div></div>
+                    <div className="flex items-center gap-3">
+                      <div className="relative">
+                        <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                        <Input
+                          placeholder="Поиск по ФИО..."
+                          value={searchTerm}
+                          onChange={(e) => setSearchTerm(e.target.value)}
+                          className="pl-10 w-64"
+                          data-testid="input-search-ballots"
+                        />
+                      </div>
+                      <Input
+                        placeholder="Телефон"
+                        value={phoneFilter}
+                        onChange={(e) => setPhoneFilter(e.target.value)}
+                        className="w-32"
+                        data-testid="input-filter-phone"
+                      />
+                      <Input
+                        placeholder="№ места"
+                        value={parkingSpaceFilter}
+                        onChange={(e) => setParkingSpaceFilter(e.target.value)}
+                        className="w-24"
+                        data-testid="input-filter-parking-space"
+                      />
+                    </div>
                   </div>
                 </div>
               </CardHeader>
               <CardContent className="p-0">
-                <div className="overflow-x-auto">
+                {/* Мобильная версия - карточки */}
+                <div className="md:hidden space-y-3 p-4">
+                  {filteredBallots.map((ballot) => (
+                    <Card 
+                      key={ballot.id} 
+                      className="shadow-sm border"
+                      data-testid={`ballot-card-${ballot.id}`}
+                    >
+                      <CardContent className="p-4">
+                        <div className="space-y-3">
+                          {/* ФИО и номер места */}
+                          <div className="flex items-start justify-between">
+                            <div className="flex-1 min-w-0">
+                              <h3 className="font-medium text-foreground truncate">
+                                {`${ballot.lastName} ${ballot.firstName} ${ballot.middleName || ''}`.trim()}
+                              </h3>
+                              <p className="text-sm text-muted-foreground">
+                                {new Date(ballot.submittedAt || Date.now()).toLocaleDateString('ru-RU')}
+                              </p>
+                            </div>
+                            <Badge variant="outline" className="ml-2 flex-shrink-0">
+                              Место №{ballot.parkingSpace}
+                            </Badge>
+                          </div>
+                          
+                          {/* Телефон */}
+                          <div>
+                            <p className="text-xs text-muted-foreground">Телефон:</p>
+                            <p className="text-sm font-mono text-foreground">{ballot.phone}</p>
+                          </div>
+                          
+                          {/* Выбранные варианты */}
+                          <div>
+                            <p className="text-xs text-muted-foreground mb-2">Выбранные варианты:</p>
+                            <div className="flex flex-wrap gap-1">
+                              {ballot.choices.map(choice => {
+                                const option = pollDetails?.options.find(opt => opt.id === choice.optionId);
+                                return option ? (
+                                  <Badge 
+                                    key={choice.id} 
+                                    variant={option.isNullifying ? "destructive" : "default"}
+                                    className="text-xs"
+                                  >
+                                    {option.text}
+                                  </Badge>
+                                ) : null;
+                              })}
+                            </div>
+                          </div>
+                        </div>
+                      </CardContent>
+                    </Card>
+                  ))}
+                </div>
+
+                {/* Десктопная версия - таблица */}
+                <div className="hidden md:block overflow-x-auto">
                   <table className="w-full">
                     <thead className="bg-muted/50">
                       <tr>
