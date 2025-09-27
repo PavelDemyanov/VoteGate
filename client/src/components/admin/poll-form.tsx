@@ -579,12 +579,13 @@ export function PollForm({ pollId, onComplete }: PollFormProps) {
           </Card>
 
           {/* Form Actions */}
-          <div className="flex justify-end gap-4">
+          <div className="flex flex-col sm:flex-row justify-end gap-4">
             <Button 
               type="button" 
               variant="outline" 
               onClick={onComplete}
               data-testid="button-cancel"
+              className="min-h-[44px] touch-manipulation order-2 sm:order-1"
             >
               Отмена
             </Button>
@@ -592,6 +593,8 @@ export function PollForm({ pollId, onComplete }: PollFormProps) {
               type="submit" 
               disabled={createPollMutation.isPending || updatePollMutation.isPending || options.length === 0}
               data-testid="button-save-poll"
+              className="min-h-[44px] touch-manipulation order-1 sm:order-2"
+              style={{ touchAction: 'manipulation' }}
             >
               {createPollMutation.isPending || updatePollMutation.isPending ? 
                 "Сохраняем..." : 
