@@ -66,12 +66,6 @@ export function PollForm({ pollId, onComplete }: PollFormProps) {
   
   const { toast } = useToast();
 
-  // Debug logging for component mount and state changes
-  useEffect(() => {
-    console.log("🔧 [POLL FORM] Component mounted/updated");
-    console.log("🔧 [POLL FORM] pollId:", pollId);
-    console.log("🔧 [POLL FORM] options:", options);
-  }, [pollId, options]);
 
   const { data: poll, isLoading } = useQuery<Poll & { options: PollOption[] }>({
     queryKey: ["/api/polls", pollId, "details"],
@@ -103,6 +97,14 @@ export function PollForm({ pollId, onComplete }: PollFormProps) {
         return d.toISOString().slice(0, 16); // Format for datetime-local input
       };
 
+      const mappedOptions = poll.options?.map((option, index) => ({
+        id: option.id,
+        text: option.text,
+        description: option.description ?? "",
+        isNullifying: option.isNullifying,
+        order: option.order || index,
+      })) || [];
+
       form.reset({
         title: poll.title,
         description: poll.description ?? "",
@@ -117,22 +119,10 @@ export function PollForm({ pollId, onComplete }: PollFormProps) {
           .map(range => `${range.from}-${range.to}`)
           .join(", "),
         allowedSpacesText: poll.allowedSpaces.join(", "),
-        options: poll.options?.map((option, index) => ({
-          id: option.id,
-          text: option.text,
-          description: option.description ?? "",
-          isNullifying: option.isNullifying,
-          order: option.order || index,
-        })) || [],
+        options: mappedOptions,
       });
 
-      setOptions(poll.options?.map((option, index) => ({
-        id: option.id,
-        text: option.text,
-        description: option.description ?? "",
-        isNullifying: option.isNullifying,
-        order: option.order || index,
-      })) || []);
+      setOptions(mappedOptions);
     }
   }, [poll, form]);
 
@@ -142,7 +132,6 @@ export function PollForm({ pollId, onComplete }: PollFormProps) {
       return response.json();
     },
     onSuccess: () => {
-      console.log("✅ [POLL FORM] Create mutation success!");
       queryClient.invalidateQueries({ queryKey: ["/api/admin/polls"] });
       toast({
         title: "Голосование создано",
@@ -151,7 +140,6 @@ export function PollForm({ pollId, onComplete }: PollFormProps) {
       onComplete();
     },
     onError: (error: Error) => {
-      console.error("❌ [POLL FORM] Create mutation error:", error);
       toast({
         title: "Ошибка при создании",
         description: error.message,
@@ -166,7 +154,9 @@ export function PollForm({ pollId, onComplete }: PollFormProps) {
       return response.json();
     },
     onSuccess: () => {
+      // Инвалидируем оба кэша: список опросов и детали конкретного опроса
       queryClient.invalidateQueries({ queryKey: ["/api/admin/polls"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/polls", pollId, "details"] });
       toast({
         title: "Голосование обновлено",
         description: "Изменения успешно сохранены",
@@ -183,16 +173,13 @@ export function PollForm({ pollId, onComplete }: PollFormProps) {
   });
 
   const addOption = () => {
-    console.log("📝 [POLL FORM] Adding new option");
     const newOption = {
       text: "",
       description: "",
       isNullifying: false,
       order: options.length,
     };
-    console.log("📝 [POLL FORM] New option:", newOption);
     setOptions([...options, newOption]);
-    console.log("📝 [POLL FORM] Updated options:", [...options, newOption]);
   };
 
   const removeOption = (index: number) => {
@@ -251,15 +238,8 @@ export function PollForm({ pollId, onComplete }: PollFormProps) {
   };
 
   const onSubmit = (data: PollFormData) => {
-    console.log("🚀 [POLL FORM] onSubmit called with data:", data);
-    console.log("🚀 [POLL FORM] options state:", options);
-    console.log("🚀 [POLL FORM] pollId:", pollId);
-    console.log("🚀 [POLL FORM] form errors:", form.formState.errors);
-    console.log("🚀 [POLL FORM] form isValid:", form.formState.isValid);
-    
     // Используем варианты из состояния, а не из формы
     const validOptions = options.filter(option => option.text.trim() !== "");
-    console.log("🚀 [POLL FORM] valid options:", validOptions);
     
     const pollData = {
       ...data,
@@ -270,18 +250,12 @@ export function PollForm({ pollId, onComplete }: PollFormProps) {
       options: validOptions, // Используем варианты из state
     };
 
-    console.log("🚀 [POLL FORM] processed pollData:", pollData);
-
     delete (pollData as any).allowedRangesText;
     delete (pollData as any).allowedSpacesText;
 
-    console.log("🚀 [POLL FORM] final pollData to send:", pollData);
-
     if (pollId) {
-      console.log("🚀 [POLL FORM] calling updatePollMutation");
       updatePollMutation.mutate(pollData);
     } else {
-      console.log("🚀 [POLL FORM] calling createPollMutation");
       createPollMutation.mutate(pollData);
     }
   };

@@ -273,11 +273,20 @@ export function registerRoutes(app: Express): Server {
       // Get old values for audit
       const oldPoll = await storage.getPoll(pollId);
       
-      const poll = await storage.updatePoll(pollId, updates);
+      // Extract options from updates to handle separately
+      const { options, ...pollUpdates } = updates as any;
+      
+      // Update main poll fields
+      const poll = await storage.updatePoll(pollId, pollUpdates);
+      
+      // Update poll options if provided
+      if (options && Array.isArray(options)) {
+        await storage.updatePollOptions(pollId, options);
+      }
       
       // Log the poll update
       await AuditLogger.logPollAction(
-        req.user.id,
+        req.user!.id,
         'update',
         poll.id,
         oldPoll,

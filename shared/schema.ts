@@ -116,6 +116,13 @@ export const insertPollSchema = createInsertSchema(polls).omit({
 }).extend({
   startAt: z.string().transform((str) => new Date(str)),
   endAt: z.string().transform((str) => new Date(str)),
+  options: z.array(z.object({
+    id: z.string().optional(),
+    text: z.string().min(1, "Текст варианта обязателен"),
+    description: z.string().optional(),
+    isNullifying: z.boolean().default(false),
+    order: z.number(),
+  })).optional(),
 });
 
 export const insertPollOptionSchema = createInsertSchema(pollOptions).omit({

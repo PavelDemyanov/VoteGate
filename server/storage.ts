@@ -177,6 +177,37 @@ export class DatabaseStorage implements IStorage {
     await db.delete(pollOptions).where(eq(pollOptions.id, id));
   }
 
+  async updatePollOptions(pollId: string, newOptions: Array<{
+    id?: string;
+    text: string;
+    description?: string;
+    isNullifying?: boolean;
+    order: number;
+  }>): Promise<PollOption[]> {
+    // Delete all existing options for this poll
+    await db.delete(pollOptions).where(eq(pollOptions.pollId, pollId));
+    
+    // Insert new options
+    if (newOptions.length === 0) {
+      return [];
+    }
+
+    const optionsToInsert = newOptions.map(option => ({
+      pollId,
+      text: option.text,
+      description: option.description || "",
+      isNullifying: option.isNullifying || false,
+      order: option.order,
+    }));
+
+    const insertedOptions = await db
+      .insert(pollOptions)
+      .values(optionsToInsert)
+      .returning();
+    
+    return insertedOptions;
+  }
+
   async getBallots(pollId: string): Promise<Ballot[]> {
     return await db
       .select()
