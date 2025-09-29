@@ -63,6 +63,18 @@ export function PollForm({ pollId, onComplete }: PollFormProps) {
     isNullifying: boolean;
     order: number;
   }>>([]);
+
+  // Добавляем дефолтный вариант для новых опросов
+  useEffect(() => {
+    if (!pollId && options.length === 0) {
+      setOptions([{
+        text: "",
+        description: "",
+        isNullifying: false,
+        order: 0,
+      }]);
+    }
+  }, [pollId, options.length]);
   
   const { toast } = useToast();
 
@@ -240,6 +252,16 @@ export function PollForm({ pollId, onComplete }: PollFormProps) {
   const onSubmit = (data: PollFormData) => {
     // Используем варианты из состояния, а не из формы
     const validOptions = options.filter(option => option.text.trim() !== "");
+    
+    // Проверяем что есть хотя бы один вариант
+    if (validOptions.length === 0) {
+      toast({
+        title: "Ошибка валидации",
+        description: "Голосование должно иметь минимум один вариант ответа",
+        variant: "destructive",
+      });
+      return;
+    }
     
     const pollData = {
       ...data,

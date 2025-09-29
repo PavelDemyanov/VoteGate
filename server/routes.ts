@@ -240,11 +240,21 @@ export function registerRoutes(app: Express): Server {
   app.post("/api/admin/polls", requireAdmin, async (req, res) => {
     try {
       const validatedData = insertPollSchema.parse(req.body);
-      const poll = await storage.createPoll(validatedData);
+      
+      // Extract options from validated data to handle separately
+      const { options, ...pollData } = validatedData as any;
+      
+      // Create the poll first
+      const poll = await storage.createPoll(pollData);
+      
+      // Create poll options if provided
+      if (options && Array.isArray(options)) {
+        await storage.updatePollOptions(poll.id, options);
+      }
       
       // Log the poll creation
       await AuditLogger.logPollAction(
-        req.user.id,
+        req.user!.id,
         'create',
         poll.id,
         undefined,
