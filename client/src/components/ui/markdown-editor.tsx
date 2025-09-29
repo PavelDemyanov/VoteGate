@@ -3,8 +3,8 @@ import { Textarea } from '@/components/ui/textarea';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { MarkdownRenderer } from './markdown-renderer';
-import { Eye, Edit, HelpCircle } from 'lucide-react';
-import { Card, CardContent } from '@/components/ui/card';
+import { Eye, Edit, HelpCircle, X } from 'lucide-react';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 
 interface MarkdownEditorProps {
   value: string;
@@ -24,6 +24,7 @@ export function MarkdownEditor({
   'data-testid': dataTestId,
 }: MarkdownEditorProps) {
   const [activeTab, setActiveTab] = useState<"edit" | "preview">("edit");
+  const [showHelp, setShowHelp] = useState(false);
 
   const markdownHelp = `
 **Жирный текст**
@@ -63,25 +64,39 @@ export function MarkdownEditor({
             </TabsTrigger>
           </TabsList>
           
-          <div className="flex items-center gap-2">
-            <details className="relative">
-              <summary className="cursor-pointer">
-                <Button variant="ghost" size="sm" className="flex items-center gap-1">
-                  <HelpCircle className="w-4 h-4" />
-                  Справка
-                </Button>
-              </summary>
-              <Card className="absolute right-0 top-8 z-10 w-80 shadow-lg">
-                <CardContent className="p-4">
-                  <h4 className="font-semibold mb-2">Поддерживаемый Markdown:</h4>
-                  <div className="text-sm">
-                    <MarkdownRenderer content={markdownHelp} className="prose-sm" />
-                  </div>
-                </CardContent>
-              </Card>
-            </details>
-          </div>
+          <Button 
+            variant="ghost" 
+            size="sm" 
+            onClick={() => setShowHelp(!showHelp)}
+            className="flex items-center gap-1"
+          >
+            <HelpCircle className="w-4 h-4" />
+            Справка
+          </Button>
         </div>
+
+        {showHelp && (
+          <Card className="mb-4 border-primary/20 bg-primary/5">
+            <CardHeader className="pb-3">
+              <div className="flex items-center justify-between">
+                <CardTitle className="text-base">Поддерживаемый Markdown</CardTitle>
+                <Button 
+                  variant="ghost" 
+                  size="sm" 
+                  onClick={() => setShowHelp(false)}
+                  className="h-auto p-1"
+                >
+                  <X className="w-4 h-4" />
+                </Button>
+              </div>
+            </CardHeader>
+            <CardContent className="pt-0">
+              <div className="text-sm">
+                <MarkdownRenderer content={markdownHelp} />
+              </div>
+            </CardContent>
+          </Card>
+        )}
 
         <TabsContent value="edit" className="mt-0">
           <Textarea
