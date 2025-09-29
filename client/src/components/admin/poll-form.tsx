@@ -14,6 +14,7 @@ import { useToast } from "@/hooks/use-toast";
 import { insertPollSchema, type Poll, type PollOption } from "@shared/schema";
 import { z } from "zod";
 import { Plus, Trash2, GripVertical, AlertTriangle } from "lucide-react";
+import { MarkdownEditor } from "@/components/ui/markdown-editor";
 import { DragDropContext, Droppable, Draggable } from "@hello-pangea/dnd";
 
 interface PollFormProps {
@@ -332,11 +333,11 @@ export function PollForm({ pollId, onComplete }: PollFormProps) {
                   <FormItem>
                     <FormLabel>Описание</FormLabel>
                     <FormControl>
-                      <Textarea 
-                        placeholder="Описание вопроса для голосования" 
-                        rows={3}
-                        {...field}
+                      <MarkdownEditor
                         value={field.value ?? ""}
+                        onChange={field.onChange}
+                        placeholder="Описание вопроса для голосования. Поддерживается Markdown для форматирования."
+                        rows={4}
                         data-testid="textarea-poll-description"
                       />
                     </FormControl>
@@ -352,16 +353,16 @@ export function PollForm({ pollId, onComplete }: PollFormProps) {
                   <FormItem>
                     <FormLabel>Приветственный текст</FormLabel>
                     <FormControl>
-                      <Textarea 
-                        placeholder="Текст, который будет показан в модальном окне" 
-                        rows={2}
-                        {...field}
+                      <MarkdownEditor
                         value={field.value ?? ""}
+                        onChange={field.onChange}
+                        placeholder="Приветственный текст для модального окна. Поддерживается Markdown."
+                        rows={3}
                         data-testid="textarea-welcome-text"
                       />
                     </FormControl>
                     <FormDescription>
-                      Этот текст будет отображаться в приветственном окне
+                      Этот текст будет отображаться в приветственном окне с поддержкой форматирования
                     </FormDescription>
                     <FormMessage />
                   </FormItem>

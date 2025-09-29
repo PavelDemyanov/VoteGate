@@ -9,6 +9,7 @@ import { Link } from "wouter";
 import { formatDistanceToNow } from "date-fns";
 import { ru } from "date-fns/locale";
 import type { Poll } from "@shared/schema";
+import { MarkdownRenderer } from "@/components/ui/markdown-renderer";
 
 interface WelcomeModalProps {
   onStartVoting: (pollId: string) => void;
@@ -98,7 +99,9 @@ export function WelcomeModal({ onStartVoting }: WelcomeModalProps) {
                 <div className="text-left">
                   <h3 className="text-lg font-semibold text-foreground mb-3">Информация о голосовании</h3>
                   <div className="space-y-3 text-muted-foreground">
-                    <p>{activePolls[0].welcomeText || activePolls[0].description}</p>
+                    <div>
+                      <MarkdownRenderer content={activePolls[0].welcomeText || activePolls[0].description || ""} />
+                    </div>
                     <div>
                       <p className="font-medium">Период голосования:</p>
                       <p className="text-sm mt-1">
@@ -130,9 +133,9 @@ export function WelcomeModal({ onStartVoting }: WelcomeModalProps) {
                             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
                               <div className="flex-1">
                                 <h4 className="font-semibold text-foreground mb-2">{poll.title}</h4>
-                                <p className="text-sm text-muted-foreground mb-2">
-                                  {poll.description || "Описание недоступно"}
-                                </p>
+                                <div className="text-sm text-muted-foreground mb-2">
+                                  <MarkdownRenderer content={poll.description || "Описание недоступно"} />
+                                </div>
                                 <div className="flex items-center gap-4 text-xs text-muted-foreground">
                                   <div className="flex items-center gap-1">
                                     <Clock className="w-3 h-3" />

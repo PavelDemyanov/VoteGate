@@ -7,6 +7,7 @@ import { VotingData, Poll, PollOption } from "@shared/schema";
 import { apiRequest, queryClient, APIError } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { ArrowLeft, Check, AlertTriangle, Info } from "lucide-react";
+import { MarkdownRenderer } from "@/components/ui/markdown-renderer";
 
 interface VotingInterfaceProps {
   pollId: string;
@@ -153,9 +154,9 @@ export function VotingInterface({ pollId, votingData, onComplete, onBack }: Voti
               <h3 className="text-lg font-bold text-foreground mb-3">
                 {pollDetails.title}
               </h3>
-              <p className="text-foreground">
-                {pollDetails.description}
-              </p>
+              <div className="text-foreground">
+                <MarkdownRenderer content={pollDetails.description || ""} />
+              </div>
             </div>
           </div>
 
