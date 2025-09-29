@@ -38,6 +38,7 @@ export interface IStorage {
   getPoll(id: string): Promise<Poll | undefined>;
   createPoll(poll: InsertPoll): Promise<Poll>;
   updatePoll(id: string, poll: Partial<InsertPoll>): Promise<Poll>;
+  deletePoll(id: string): Promise<void>;
   
   // Poll options methods
   getPollOptions(pollId: string): Promise<PollOption[]>;
@@ -146,6 +147,11 @@ export class DatabaseStorage implements IStorage {
       .where(eq(polls.id, id))
       .returning();
     return poll;
+  }
+
+  async deletePoll(id: string): Promise<void> {
+    // Delete poll - cascading deletes will handle options, ballots, and ballot choices
+    await db.delete(polls).where(eq(polls.id, id));
   }
 
   async getPollOptions(pollId: string): Promise<PollOption[]> {

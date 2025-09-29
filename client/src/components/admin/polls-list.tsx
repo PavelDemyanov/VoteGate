@@ -3,10 +3,20 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { useState } from "react";
-import { Search, Edit2, BarChart3, Download, Eye } from "lucide-react";
+import { Search, Edit2, BarChart3, Download, Eye, Trash2 } from "lucide-react";
 import type { Poll } from "@shared/schema";
 
 interface PollsListProps {
@@ -19,6 +29,7 @@ interface PollWithStats extends Poll {
 
 export function PollsList({ onEditPoll }: PollsListProps) {
   const [searchTerm, setSearchTerm] = useState("");
+  const [pollToDelete, setPollToDelete] = useState<Poll | null>(null);
   const { toast } = useToast();
 
   const { data: polls = [], isLoading } = useQuery<PollWithStats[]>({
@@ -46,6 +57,31 @@ export function PollsList({ onEditPoll }: PollsListProps) {
     },
   });
 
+  const deletePollMutation = useMutation({
+    mutationFn: async (id: string) => {
+      const response = await apiRequest("DELETE", `/api/admin/polls/${id}`);
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(errorData.message || "Failed to delete poll");
+      }
+      return response.json();
+    },
+    onSuccess: (data) => {
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/polls"] });
+      toast({
+        title: "Голосование удалено",
+        description: `Удалено: ${data.deletedItems.poll} голосование, ${data.deletedItems.options} вариантов, ${data.deletedItems.ballots} бюллетеней`,
+      });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Ошибка при удалении",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
   const filteredPolls = polls.filter(poll =>
     poll.title.toLowerCase().includes(searchTerm.toLowerCase())
   );
@@ -55,6 +91,17 @@ export function PollsList({ onEditPoll }: PollsListProps) {
       id: poll.id,
       updates: { isActive: !poll.isActive },
     });
+  };
+
+  const handleDeletePoll = (poll: Poll) => {
+    setPollToDelete(poll);
+  };
+
+  const confirmDeletePoll = () => {
+    if (pollToDelete) {
+      deletePollMutation.mutate(pollToDelete.id);
+      setPollToDelete(null);
+    }
   };
 
   const getPollStatus = (poll: Poll) => {
@@ -183,6 +230,17 @@ export function PollsList({ onEditPoll }: PollsListProps) {
                       >
                         <Download className="w-4 h-4" />
                       </Button>
+                      <Button 
+                        variant="ghost" 
+                        size="sm"
+                        onClick={() => handleDeletePoll(poll)}
+                        disabled={deletePollMutation.isPending}
+                        data-testid={`button-delete-${poll.id}`}
+                        className="min-w-[44px] min-h-[44px] text-destructive hover:text-destructive hover:bg-destructive/10"
+                        aria-label="Удалить голосование"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </Button>
                     </div>
                   </div>
                 </CardContent>
@@ -253,6 +311,7 @@ export function PollsList({ onEditPoll }: PollsListProps) {
                           size="sm"
                           onClick={() => onEditPoll(poll.id)}
                           data-testid={`button-edit-${poll.id}`}
+                          title="Редактировать"
                         >
                           <Edit2 className="w-4 h-4" />
                         </Button>
@@ -260,6 +319,7 @@ export function PollsList({ onEditPoll }: PollsListProps) {
                           variant="ghost" 
                           size="sm"
                           data-testid={`button-results-${poll.id}`}
+                          title="Просмотр результатов"
                         >
                           <BarChart3 className="w-4 h-4" />
                         </Button>
@@ -267,8 +327,20 @@ export function PollsList({ onEditPoll }: PollsListProps) {
                           variant="ghost" 
                           size="sm"
                           data-testid={`button-download-${poll.id}`}
+                          title="Скачать результаты"
                         >
                           <Download className="w-4 h-4" />
+                        </Button>
+                        <Button 
+                          variant="ghost" 
+                          size="sm"
+                          onClick={() => handleDeletePoll(poll)}
+                          disabled={deletePollMutation.isPending}
+                          data-testid={`button-delete-${poll.id}`}
+                          className="text-destructive hover:text-destructive hover:bg-destructive/10"
+                          title="Удалить голосование"
+                        >
+                          <Trash2 className="w-4 h-4" />
                         </Button>
                       </div>
                     </td>
@@ -285,6 +357,39 @@ export function PollsList({ onEditPoll }: PollsListProps) {
           </div>
         )}
       </CardContent>
+      
+      {/* Delete Confirmation Dialog */}
+      <AlertDialog open={pollToDelete !== null} onOpenChange={() => setPollToDelete(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Удалить голосование?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Вы уверены, что хотите удалить голосование{" "}
+              <strong>"{pollToDelete?.title}"</strong>?
+              <br/><br/>
+              Это действие необратимо и удалит все связанные данные:
+              <ul className="mt-2 ml-4 list-disc">
+                <li>Варианты ответов</li>
+                <li>Все бюллетени голосов</li>
+                <li>Результаты голосования</li>
+              </ul>
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel data-testid="dialog-cancel-delete">
+              Отмена
+            </AlertDialogCancel>
+            <AlertDialogAction
+              onClick={confirmDeletePoll}
+              disabled={deletePollMutation.isPending}
+              data-testid="dialog-confirm-delete"
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
+              {deletePollMutation.isPending ? "Удаление..." : "Удалить"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </Card>
   );
 }

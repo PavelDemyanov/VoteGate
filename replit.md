@@ -75,3 +75,12 @@ The system uses a relational database structure with the following core entities
 
 ## Drag & Drop
 - **@hello-pangea/dnd**: Accessible drag-and-drop functionality for poll option reordering
+
+# Recent Changes
+
+- **Added Poll Deletion Functionality**: Implemented complete poll deletion system in admin interface
+  - Added DELETE API endpoint `/api/admin/polls/:id` with cascading deletion
+  - Added delete button (trash icon) in both mobile and desktop admin poll lists
+  - Created confirmation dialog with detailed warning about data deletion
+  - Implemented proper error handling and success notifications
+  - All related data (options, ballots, choices) are automatically removed via database constraints

@@ -316,6 +316,60 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
+  // Delete poll (admin)
+  app.delete("/api/admin/polls/:id", requireAdmin, async (req, res) => {
+    try {
+      const pollId = req.params.id;
+      
+      // Get poll data for audit before deletion
+      const poll = await storage.getPoll(pollId);
+      if (!poll) {
+        return res.status(404).json({ message: "Poll not found" });
+      }
+
+      // Get poll statistics before deletion
+      const ballots = await storage.getBallots(pollId);
+      const options = await storage.getPollOptions(pollId);
+      
+      // Delete poll (cascades to options, ballots, and ballot choices)
+      await storage.deletePoll(pollId);
+      
+      // Log the poll deletion
+      await AuditLogger.logPollAction(
+        req.user!.id,
+        'delete',
+        poll.id,
+        poll,
+        undefined,
+        req
+      );
+
+      // Log summary of what was deleted
+      await AuditLogger.logSystemAction(
+        req.user!.id,
+        'delete_poll_cascade',
+        { 
+          pollId: poll.id, 
+          pollTitle: poll.title,
+          ballotsDeleted: ballots.length,
+          optionsDeleted: options.length 
+        },
+        req
+      );
+      
+      res.json({ 
+        message: "Poll deleted successfully",
+        deletedItems: {
+          poll: 1,
+          options: options.length,
+          ballots: ballots.length
+        }
+      });
+    } catch (error) {
+      res.status(500).json({ message: "Failed to delete poll" });
+    }
+  });
+
   // Get poll options (admin)
   app.get("/api/admin/polls/:id/options", requireAdmin, async (req, res) => {
     try {
