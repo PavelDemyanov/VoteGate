@@ -65,6 +65,7 @@ export function MarkdownEditor({
           </TabsList>
           
           <Button 
+            type="button"
             variant="ghost" 
             size="sm" 
             onClick={() => setShowHelp(!showHelp)}
@@ -81,6 +82,7 @@ export function MarkdownEditor({
               <div className="flex items-center justify-between">
                 <CardTitle className="text-base">Поддерживаемый Markdown</CardTitle>
                 <Button 
+                  type="button"
                   variant="ghost" 
                   size="sm" 
                   onClick={() => setShowHelp(false)}
