@@ -122,7 +122,7 @@ export const insertPollSchema = createInsertSchema(polls).omit({
     description: z.string().optional(),
     isNullifying: z.boolean().default(false),
     order: z.number(),
-  })).optional(),
+  })).min(1, "Голосование должно иметь минимум один вариант ответа"),
 });
 
 export const insertPollOptionSchema = createInsertSchema(pollOptions).omit({
